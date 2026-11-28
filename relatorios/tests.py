@@ -172,3 +172,11 @@ class RelatorioTest(APITestCase):
 
         conteudo = resposta.content.decode("utf-8-sig")
         self.assertIn("'=1+1;1", conteudo)
+
+
+    def test_periodo_maior_que_um_ano_da_erro(self):
+        resposta = self.client.post(
+            reverse("relatorio-list"), {"inicio": "2024-01-01", "fim": "2026-11-28"}
+        )
+
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
