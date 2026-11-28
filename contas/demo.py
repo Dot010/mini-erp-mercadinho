@@ -39,6 +39,23 @@ PRODUTOS = [
     ("Cerveja lata 350ml", "7890000000006", "4.99", 48, True),
 ]
 
+# Os detalhes de cada produto (custo, categoria...), pelo código de barras.
+# A validade é em dias a partir de hoje: o leite sempre "vence esta semana" na demo.
+DETALHES = {
+    "7890000000001": {"custo": "21.50", "categoria": "mercearia", "validade": 180,
+                      "descricao": "Tipo 1, pacote"},
+    "7890000000002": {"custo": "6.10", "categoria": "mercearia", "validade": 120,
+                      "descricao": "Carioca, tipo 1"},
+    "7890000000003": {"custo": "5.60", "categoria": "mercearia", "validade": 240,
+                      "descricao": "Garrafa PET"},
+    "7890000000004": {"custo": "13.90", "categoria": "mercearia", "validade": 90,
+                      "descricao": "Torrado e moído"},
+    "7890000000005": {"custo": "3.80", "categoria": "laticinios", "validade": 5,
+                      "descricao": "Caixinha UHT", "unidade": "l"},
+    "7890000000006": {"custo": "3.20", "categoria": "bebidas", "validade": 150,
+                      "descricao": "Pilsen, lata 350 ml"},
+}
+
 
 @transaction.atomic
 def popular(senha):
@@ -59,9 +76,15 @@ def popular(senha):
             dono = usuario
 
     for nome, codigo, preco, quantidade, restrito in PRODUTOS:
+        detalhes = dict(DETALHES.get(codigo, {}))
+        dias = detalhes.pop("validade", None)
+        if dias is not None:
+            detalhes["validade"] = timezone.localdate() + timedelta(days=dias)
+        if "custo" in detalhes:
+            detalhes["custo"] = Decimal(detalhes["custo"])
         produto, criado = Produto.objects.get_or_create(
             codigo_barras=codigo,
-            defaults={"nome": nome, "preco": Decimal(preco), "restrito": restrito},
+            defaults={"nome": nome, "preco": Decimal(preco), "restrito": restrito, **detalhes},
         )
         if criado and quantidade:
             registrar_movimentacao(
@@ -107,7 +130,9 @@ def criar_historico(dias=30, semente=7):
         for produto, quantidade in itens:
             vendido[produto.pk] += quantidade
 
-    compra = _quando(hoje - timedelta(days=dias + 1), 7, 0)
+    # A compra do mês (e o estoque inicial) entram às 7h do primeiro dia, antes das vendas.
+    compra = _quando(hoje - timedelta(days=dias), 7, 0)
+    Movimentacao.objects.filter(motivo="Estoque inicial").update(criado_em=compra)
     for produto in produtos:
         if vendido[produto.pk]:
             entrada = registrar_movimentacao(

@@ -7,6 +7,21 @@ from django.db import models
 
 
 class Produto(models.Model):
+    class Categoria(models.TextChoices):
+        MERCEARIA = "mercearia", "Mercearia"
+        BEBIDAS = "bebidas", "Bebidas"
+        LATICINIOS = "laticinios", "Laticínios"
+        HORTIFRUTI = "hortifruti", "Hortifrúti"
+        HIGIENE = "higiene", "Higiene"
+        LIMPEZA = "limpeza", "Limpeza"
+        OUTROS = "outros", "Outros"
+
+    class Unidade(models.TextChoices):
+        UN = "un", "unidade"
+        KG = "kg", "quilo"
+        L = "l", "litro"
+        CX = "cx", "caixa"
+
     nome = models.CharField(max_length=120)
     codigo_barras = models.CharField("código de barras", max_length=14, unique=True)
     preco = models.DecimalField(
@@ -22,6 +37,20 @@ class Produto(models.Model):
         "só para maiores de 18",
         default=False,
         help_text="No totem, precisa da conferência de um funcionário.",
+    )
+    # Quanto o mercado pagou por unidade: com ele, o relatório mostra o lucro.
+    custo = models.DecimalField(
+        max_digits=10,
+        decimal_places=2,
+        default=Decimal("0.00"),
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
+    categoria = models.CharField(max_length=12, choices=Categoria.choices, default=Categoria.OUTROS)
+    unidade = models.CharField(max_length=2, choices=Unidade.choices, default=Unidade.UN)
+    descricao = models.CharField("descrição", max_length=120, blank=True)
+    validade = models.DateField(null=True, blank=True, help_text="Do lote mais próximo de vencer.")
+    estoque_minimo = models.PositiveIntegerField(
+        "estoque mínimo", default=5, help_text="Abaixo disso, o painel avisa: precisa repor."
     )
 
     class Meta:

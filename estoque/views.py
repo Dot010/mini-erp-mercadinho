@@ -36,7 +36,12 @@ class MovimentacaoViewSet(
 ):
     serializer_class = MovimentacaoSerializer
     permission_classes = [DonoOuEstoquista]
-    queryset = Movimentacao.objects.select_related("produto", "usuario")
+    def get_queryset(self):
+        movimentacoes = Movimentacao.objects.select_related("produto", "usuario")
+        produto = self.request.query_params.get("produto")
+        if produto:
+            movimentacoes = movimentacoes.filter(produto_id=produto)[:20]
+        return movimentacoes
 
     def create(self, request):
         serializer = self.get_serializer(data=request.data)

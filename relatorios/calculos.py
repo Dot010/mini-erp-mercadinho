@@ -1,7 +1,11 @@
+from datetime import timedelta
 from decimal import Decimal
 
-from django.db.models import Count, F, Sum
+from django.db.models import Count, DecimalField, ExpressionWrapper, F, Q, Sum
+from django.db.models.functions import TruncDate
+from django.utils import timezone
 
+from estoque.models import Movimentacao, Produto
 from vendas.models import ItemVenda, Venda
 
 ZERO = Decimal("0.00")
@@ -29,8 +33,28 @@ def resumo(inicio, fim):
     )
 
 
+    itens = ItemVenda.objects.filter(venda__in=finalizadas)
+    # Lucro bruto = (preço - custo) x quantidade, somado no banco.
+    margem_do_item = ExpressionWrapper(
+        (F("preco_unitario") - F("custo_unitario")) * F("quantidade"),
+        output_field=DecimalField(max_digits=12, decimal_places=2),
+    )
+    lucro = itens.aggregate(lucro=Sum(margem_do_item))["lucro"] or ZERO
+
+    por_dia = (
+        finalizadas.annotate(dia=TruncDate("criada_em"))
+        .values("dia")
+        .annotate(vendas=Count("id"), total=Sum("total"))
+        .order_by("dia")
+    )
+
+    movimento = Movimentacao.objects.filter(criado_em__date__range=(inicio, fim)).aggregate(
+        entradas=Sum("quantidade", filter=Q(tipo=Movimentacao.Tipo.ENTRADA)),
+        saidas=Sum("quantidade", filter=Q(tipo=Movimentacao.Tipo.SAIDA)),
+    )
+
     mais_vendidos = (
-        ItemVenda.objects.filter(venda__in=finalizadas)
+        itens
         .values(nome=F("produto__nome"))
         .annotate(quantidade=Sum("quantidade"))
         .order_by("-quantidade")[:5]
@@ -41,6 +65,8 @@ def resumo(inicio, fim):
         "total": dinheiro(total),
         "vendas": vendas,
         "ticket_medio": dinheiro(total / vendas if vendas else ZERO),
+        "lucro": dinheiro(lucro),
+        "margem": round(float(lucro / total * 100), 1) if total else 0.0,
         "por_pagamento": [
             {
                 "pagamento": linha["pagamento"],
@@ -50,4 +76,51 @@ def resumo(inicio, fim):
             for linha in por_pagamento
         ],
         "mais_vendidos": list(mais_vendidos),
+        "por_dia": [
+            {
+                "dia": linha["dia"].isoformat(),
+                "vendas": linha["vendas"],
+                "total": dinheiro(linha["total"]),
+            }
+            for linha in por_dia
+        ],
+        "movimento": {
+            "entradas": movimento["entradas"] or 0,
+            "saidas": movimento["saidas"] or 0,
+        },
     }
+
+
+def situacao_estoque():
+    """Para o painel: o que precisa repor, o que vence logo e a rosca do estoque."""
+    hoje = timezone.localdate()
+    ativos = Produto.objects.filter(ativo=True)
+
+    repor = ativos.filter(estoque__lte=F("estoque_minimo")).order_by("estoque", "nome")
+    vencendo = ativos.filter(
+        validade__isnull=False, validade__lte=hoje + timedelta(days=7)
+    ).order_by("validade")
+
+    return {
+        "situacao": ativos.aggregate(
+            ok=Count("id", filter=Q(estoque__gt=F("estoque_minimo"))),
+            acabando=Count("id", filter=Q(estoque__gt=0, estoque__lte=F("estoque_minimo"))),
+            sem=Count("id", filter=Q(estoque=0)),
+        ),
+        "repor": [
+            {"nome": p.nome, "estoque": p.estoque, "estoque_minimo": p.estoque_minimo}
+            for p in repor
+        ],
+        "vencendo": [
+            {"nome": p.nome, "validade": p.validade.isoformat(), "vencido": p.validade < hoje}
+            for p in vencendo
+        ],
+    }
+
+
+def total_do_dia(dia):
+    return dinheiro(
+        Venda.objects.filter(criada_em__date=dia, status=Venda.Status.FINALIZADA).aggregate(
+            total=Sum("total")
+        )["total"]
+    )

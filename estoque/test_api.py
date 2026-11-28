@@ -127,3 +127,49 @@ class EstoqueAPITest(APITestCase):
         resposta = self.client.get(self.movimentacoes)
 
         self.assertEqual(resposta.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_caixa_nao_ve_o_custo(self):
+        self.entrar_como(self.caixa)
+
+        resposta = self.client.get(self.arroz_url)
+
+        self.assertNotIn("custo", resposta.data)
+
+    def test_dono_ve_e_cadastra_o_produto_completo(self):
+        self.entrar_como(self.dono)
+
+        resposta = self.client.post(
+            self.produtos,
+            {
+                "nome": "Leite 1L",
+                "codigo_barras": "7890000000005",
+                "preco": "5.29",
+                "custo": "3.80",
+                "categoria": "laticinios",
+                "unidade": "l",
+                "descricao": "Caixinha UHT",
+                "validade": "2027-01-10",
+                "estoque_minimo": 12,
+            },
+            format="json",
+        )
+
+        self.assertEqual(resposta.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(resposta.data["custo"], "3.80")
+        self.assertEqual(resposta.data["estoque_minimo"], 12)
+
+    def test_historico_de_um_produto_so(self):
+        feijao = Produto.objects.create(
+            nome="Feijão", codigo_barras="7890000000002", preco=Decimal("8.49")
+        )
+        self.entrar_como(self.dono)
+        for produto in (self.arroz, feijao):
+            self.client.post(
+                self.movimentacoes,
+                {"produto": produto.pk, "tipo": "entrada", "quantidade": 3},
+                format="json",
+            )
+
+        resposta = self.client.get(self.movimentacoes, {"produto": feijao.pk})
+
+        self.assertEqual([m["produto_nome"] for m in resposta.data], ["Feijão"])
