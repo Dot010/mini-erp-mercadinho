@@ -1,0 +1,15 @@
+# Cobertura: quanto do código os testes realmente executam.
+[run]
+source = .
+omit =
+    */migrations/*
+    .venv/*
+    manage.py
+    config/wsgi.py
+    config/asgi.py
+    */tests.py
+    */test_*.py
+
+[report]
+show_missing = True
+skip_covered = True

@@ -3,6 +3,8 @@ import csv
 from django.db import transaction
 from django.http import HttpResponse
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -34,6 +36,7 @@ def celula(texto):
 class PainelView(APIView):
     permission_classes = [SoDono]
 
+    @extend_schema(responses=OpenApiTypes.OBJECT, description="O resumo de hoje.")
     def get(self, request):
         hoje = timezone.localdate()
         return Response(resumo(hoje, hoje))

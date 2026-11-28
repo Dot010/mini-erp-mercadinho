@@ -2,8 +2,10 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth/contexto";
 import {
+  produtoEmDestaque,
   quantidadeDeItens,
   subtotal,
+  textoItens,
   totalEmCentavos,
   type Item,
 } from "../carrinho";
@@ -20,12 +22,20 @@ export function Totem() {
   const campo = useRef<HTMLInputElement>(null);
   const [chamado, setChamado] = useState<Chamado | null>(null);
   const [pago, setPago] = useState<Venda | null>(null);
+  // O chamado aberto foi por causa de um produto +18? (e não "Chamar atendente")
+  const chamadoDaConferencia = useRef(false);
 
-  async function chamarAtendente(motivo: string) {
+  const precisaConferir = itens.some((item) => item.produto.restrito);
+  const liberado = chamado?.status === "liberado";
+  const podePagar = itens.length > 0 && (!precisaConferir || liberado);
+  const destaque = produtoEmDestaque(itens, ultimo);
+
+  async function chamarAtendente(motivo: string, conferencia = false) {
     try {
       setChamado(
         await api<Chamado>("/chamados/", { metodo: "POST", corpo: { motivo } }),
       );
+      chamadoDaConferencia.current = conferencia;
     } catch (e) {
       setErro((e as Error).message);
     }
@@ -45,7 +55,7 @@ export function Totem() {
       const produto = lidos[0];
       colocar(produto, 1);
       setUltimo(produto);
-      if (produto.restrito && !chamado) await chamarAtendente(produto.nome);
+      if (produto.restrito && !chamado) await chamarAtendente(produto.nome, true);
     } catch (e) {
       setErro((e as Error).message);
     }
@@ -77,6 +87,16 @@ export function Totem() {
     return () => clearInterval(relogio);
   }, [chamado]);
 
+  // O cliente tirou todos os produtos +18: o funcionário não precisa mais vir.
+  useEffect(() => {
+    if (chamado?.status !== "aberto" || precisaConferir) return;
+    if (!chamadoDaConferencia.current) return;
+    chamadoDaConferencia.current = false;
+    api<Chamado>(`/chamados/${chamado.id}/cancelar/`, { metodo: "POST" })
+      .then(() => setChamado(null))
+      .catch(() => {});
+  }, [chamado, precisaConferir]);
+
   useEffect(() => {
     if (!pago) return;
     const espera = setTimeout(() => {
@@ -104,10 +124,6 @@ export function Totem() {
     window.addEventListener("keydown", atalho);
     return () => window.removeEventListener("keydown", atalho);
   }, [sair]);
-
-  const precisaConferir = itens.some((item) => item.produto.restrito);
-  const liberado = chamado?.status === "liberado";
-  const podePagar = itens.length > 0 && (!precisaConferir || liberado);
 
   async function pagar() {
     setErro("");
@@ -179,13 +195,13 @@ export function Totem() {
         aria-label="Último item"
         aria-live="polite"
       >
-        {ultimo ? (
+        {destaque ? (
           <>
             <span className="fraco">
               Confira se é este o produto na sua mão:
             </span>
-            <span className="totem-grande">{ultimo.nome}</span>
-            <span className="mono">R$ {reais(paraCentavos(ultimo.preco))}</span>
+            <span className="totem-grande">{destaque.nome}</span>
+            <span className="mono">R$ {reais(paraCentavos(destaque.preco))}</span>
           </>
         ) : (
           <span className="totem-grande fraco">Passe o primeiro produto</span>
@@ -262,7 +278,7 @@ export function Totem() {
         <div className="totem-pagar">
           <div className="etiqueta">
             <span className="forte">
-              TOTAL · {quantidadeDeItens(itens)} itens
+              TOTAL · {textoItens(quantidadeDeItens(itens))}
             </span>
             <span className="etiqueta-valor mono">
               <span>R$</span>

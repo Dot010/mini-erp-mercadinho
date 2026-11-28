@@ -7,7 +7,13 @@ from contas.permissoes import DonoOuCaixa, PodeVender, SoTotem
 
 from .models import Chamado, Venda
 from .serializers import ChamadoSerializer, NovaVendaSerializer, VendaSerializer
-from .services import abrir_chamado, cancelar_venda, liberar_chamado, registrar_venda
+from .services import (
+    abrir_chamado,
+    cancelar_chamado,
+    cancelar_venda,
+    liberar_chamado,
+    registrar_venda,
+)
 
 
 class VendaViewSet(
@@ -20,6 +26,8 @@ class VendaViewSet(
     permission_classes = [PodeVender]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # só o gerador da documentação
+            return Venda.objects.none()
         vendas = Venda.objects.select_related("operador").prefetch_related(
             "itens__produto"
         )
@@ -58,13 +66,15 @@ class ChamadoViewSet(
 
 
     def get_permissions(self):
-        if self.action == "create":
+        if self.action in ("create", "cancelar"):
             return [SoTotem()]
         if self.action == "liberar":
             return[DonoOuCaixa()]
         return[PodeVender()]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # só o gerador da documentação
+            return Chamado.objects.none()
         chamados = Chamado.objects.select_related("totem", "liberado_por")
         if self.request.user.papel == Usuario.Papel.TOTEM:
             return chamados.filter(totem=self.request.user)
@@ -83,4 +93,9 @@ class ChamadoViewSet(
     @action(detail=True, methods=["post"])
     def liberar(self, request, pk=None):
         chamado = liberar_chamado(self.get_object(), request.user)
+        return Response(self.get_serializer(chamado).data)
+
+    @action(detail=True, methods=["post"])
+    def cancelar(self, request, pk=None):
+        chamado = cancelar_chamado(self.get_object(), request.user)
         return Response(self.get_serializer(chamado).data)

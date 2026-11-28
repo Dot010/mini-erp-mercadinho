@@ -40,7 +40,7 @@ export type Chamado = {
   id: number;
   totem: string;
   motivo: string;
-  status: "aberto" | "liberado" | "usado";
+  status: "aberto" | "liberado" | "usado" | "cancelado";
   liberado_por: string | null;
   criado_em: string;
 };

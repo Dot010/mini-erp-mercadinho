@@ -35,3 +35,14 @@ export function totalEmCentavos(itens: Item[]) {
 export function quantidadeDeItens(itens: Item[]) {
   return itens.reduce((soma, item) => soma + item.quantidade, 0);
 }
+
+export function textoItens(quantidade: number) {
+  return quantidade === 1 ? "1 item" : `${quantidade} itens`;
+}
+
+// O destaque "Confira se é este o produto" do totem: o último bipado,
+// mas só enquanto ele ainda estiver no carrinho. Se saiu, mostra o anterior.
+export function produtoEmDestaque(itens: Item[], ultimo: Produto | null) {
+  if (ultimo && itens.some((item) => item.produto.id === ultimo.id)) return ultimo;
+  return itens.at(-1)?.produto ?? null;
+}

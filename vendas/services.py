@@ -92,6 +92,20 @@ def liberar_chamado(chamado, funcionario):
     chamado.save(update_fields=["status", "liberado_por", "liberado_em"])
     return chamado
 
+@transaction.atomic
+def cancelar_chamado(chamado, totem):
+    """O cliente tirou o produto +18 do carrinho: o funcionário não precisa mais vir."""
+    chamado = Chamado.objects.select_for_update().get(pk=chamado.pk)
+    if chamado.totem_id != totem.pk:
+        raise PermissionDenied("Este chamado é de outro totem.")
+    if chamado.status != Chamado.Status.ABERTO:
+        raise ValidationError("Só dá para cancelar um chamado aberto.")
+
+    chamado.status = Chamado.Status.CANCELADO
+    chamado.save(update_fields=["status"])
+    return chamado
+
+
 def conferir_totem(operador, itens, chamado):
     if operador.papel != Usuario.Papel.TOTEM:
         return

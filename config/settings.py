@@ -24,6 +24,14 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+    # HSTS: o navegador lembra por 1 hora que este site só abre com https.
+    SECURE_HSTS_SECONDS = 3600
+
+# A Vercel já manda todo http para https antes de chegar ao Django,
+# então o SECURE_SSL_REDIRECT seria repetido (e quebraria os testes, que usam http).
+# O site mora em *.vercel.app, que não é nosso: não dá para pedir HSTS para os
+# subdomínios nem entrar na lista de pré-carregamento dos navegadores.
+SILENCED_SYSTEM_CHECKS = ["security.W008", "security.W005", "security.W021"]
 
 
 INSTALLED_APPS = [
@@ -36,6 +44,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework.authtoken",
     "corsheaders",
+    "drf_spectacular",
     "contas",
     "estoque",
     "vendas",
@@ -61,6 +70,7 @@ REST_FRAMEWORK = {
         "anon": "30/min",
     },
     "EXCEPTION_HANDLER": "config.excecoes.tratar_excecoes",
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
 MIDDLEWARE = [
@@ -138,11 +148,13 @@ USE_I18N = True
 USE_TZ = True
 
 
-MAILERS = {
-    "default": {
-        "BACKEND": "django.core.mail.backends.console.EmailBackend",
-    },
-}
+# O sistema ainda não manda e-mail. No PC, um e-mail "enviado" aparece no terminal.
+if DEBUG:
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.console.EmailBackend",
+        },
+    }
 
 CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://localhost:6379/0")
 CELERY_TIMEZONE = TIME_ZONE
@@ -151,3 +163,10 @@ CELERY_TASK_ALWAYS_EAGER = os.getenv("CELERY_TASK_ALWAYS_EAGER", "False") == "Tr
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "Balcão: API do Mini ERP do Mercadinho",
+    "DESCRIPTION": "Entre em /api/login/, copie o token e clique em Authorize: Token <seu-token>.",
+    "VERSION": "1.2.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+}

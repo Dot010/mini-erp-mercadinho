@@ -4,7 +4,8 @@ import os
 from django.contrib.auth import authenticate
 from django.http import Http404, JsonResponse
 from django.views.decorators.http import require_GET
-from rest_framework import status
+from drf_spectacular.utils import extend_schema, inline_serializer
+from rest_framework import serializers, status
 from rest_framework.authtoken.models import Token
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -18,6 +19,13 @@ class LoginView(APIView):
     permission_classes = [AllowAny]
     throttle_scope = "login"
 
+    @extend_schema(
+        request=LoginSerializer,
+        responses=inline_serializer(
+            "LoginResposta",
+            {"token": serializers.CharField(), "usuario": UsuarioSerializer()},
+        ),
+    )
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -38,11 +46,13 @@ class LoginView(APIView):
 
 
 class EuView(APIView):
+    @extend_schema(responses=UsuarioSerializer)
     def get(self, request):
         return Response(UsuarioSerializer(request.user).data)
 
 
 class SairView(APIView):
+    @extend_schema(request=None, responses={204: None})
     def post(self, request):
         if request.auth:
             request.auth.delete()

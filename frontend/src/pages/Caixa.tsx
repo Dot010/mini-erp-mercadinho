@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../api";
-import { quantidadeDeItens, subtotal, totalEmCentavos } from "../carrinho";
+import { quantidadeDeItens, subtotal, textoItens, totalEmCentavos } from "../carrinho";
 import { ChamadosTotem } from "../components/ChamadosTotem";
 import { paraCentavos, reais } from "../dinheiro";
 import type { Pagamento, Produto, Venda } from "../tipos";
@@ -167,7 +167,7 @@ export function Caixa() {
         <div className="etiqueta">
           <div className="etiqueta-topo">
             <span>TOTAL</span>
-            <span className="mono">{quantidadeDeItens(itens)} itens</span>
+            <span className="mono">{textoItens(quantidadeDeItens(itens))}</span>
           </div>
           <div className="etiqueta-valor mono">
             <span>R$</span>
