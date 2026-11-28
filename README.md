@@ -4,20 +4,32 @@
 
 Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no caixa, totem de autoatendimento, painel do dono e relatórios por período.
 
+**Demo online:** https://mini-erp-lemon.vercel.app
+
+| Papel | E-mail | Senha |
+|---|---|---|
+| Dono | `dono@mercadinho.com` | `mercadinho-demo` |
+| Caixa | `bia@mercadinho.com` | `mercadinho-demo` |
+| Estoquista | `carlos@mercadinho.com` | `mercadinho-demo` |
+| Totem | `totem@mercadinho.com` | `mercadinho-demo` |
+
+> A demo roda no plano gratuito da Vercel, com PostgreSQL no Neon. Para caber nele, os relatórios são gerados na própria requisição (`CELERY_TASK_ALWAYS_EAGER`); em produção, eles iriam para um worker do Celery separado. Dica: no totem, passe a cerveja (`7890000000006`) para ver a conferência de maiores de 18.
+
 ## O que o sistema faz
 
 | Papel | Pode fazer |
 |---|---|
-| **Dono** | tudo, mais o painel do dia, os relatórios por período e o download em CSV |
+| **Dono** | tudo, mais cancelar vendas, o painel do dia, os relatórios por período e o download em CSV |
 | **Caixa** | vender, ver as próprias vendas e liberar compras de produtos +18 no totem |
 | **Estoquista** | cadastrar produtos e registrar entradas e saídas de estoque |
 | **Totem** | autoatendimento: o cliente passa os produtos e paga; produtos +18 pedem liberação de um funcionário |
 
-## Stack    
+## Stack
 - **Back-end:** Python, Django, Django REST Framework, PostgreSQL
 - **Tarefas em segundo plano:** Celery e Redis
 - **Front-end:** React, TypeScript, Vite
 - **Infra:** Docker Compose e GitHub Actions
+- **Deploy:** Vercel (front e API no mesmo domínio com Vercel Services) e PostgreSQL no Neon
 
 ## Decisões técnicas
 - **Estoque sem venda duplicada:** a venda trava a linha do produto no banco (`select_for_update` dentro de `transaction.atomic`), então duas vendas ao mesmo tempo não deixam o estoque negativo.
@@ -26,6 +38,7 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 - **Venda de produto +18 no totem:** a compra só é finalizada depois que um caixa ou o dono libera; a liberação vale para uma compra só.
 - **CSV para o Excel brasileiro:** separador `;`, vírgula decimal e BOM UTF-8.
 - **Login protegido:** o endpoint de login limita a 5 tentativas por minuto (429).
+- **Configuração no ambiente:** o mesmo código roda no PC, no CI e na Vercel; só mudam as variáveis de ambiente (banco, `DEBUG`, chave secreta).
 
 ## Primeira vez (instalação)
 
@@ -35,6 +48,7 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 3. Copie `.env.example` para `.env` e troque a `SECRET_KEY`
 4. `docker compose up -d` para ligar o PostgreSQL e o Redis
 5. `python manage.py migrate`
+6. `python manage.py popular_demo --senha <uma-senha>` para criar usuários e produtos de exemplo
 
 ### Front-end
 1. `cd frontend`
@@ -59,6 +73,16 @@ Depois, abra http://localhost:5173.
 
 A cada push na `main` e em todo pull request, o GitHub Actions roda os testes com um PostgreSQL de verdade, confere se não falta nenhuma migration e faz o lint e o build do front-end.
 
+## Deploy
+O `vercel.json` publica os dois lados num projeto só: `/api`, `/admin` e `/static` vão para o Django, e o resto vai para o React. Variáveis no painel da Vercel: `SECRET_KEY`, `DEBUG=False`, `CELERY_TASK_ALWAYS_EAGER=True`, `CSRF_TRUSTED_ORIGINS` e a `DATABASE_URL` criada pela integração com o Neon.
+
+As migrations rodam do computador, apontando para o banco de produção, com `DEBUG=False` e `PERMITIR_DEMO=True` só naquele terminal:
+
+```
+python manage.py migrate
+python manage.py popular_demo --senha mercadinho-demo
+```
+
 ## Etapas
 - [x] 0. Fundação: projeto, banco no Docker, variáveis de ambiente
 - [x] 1. Usuários com papéis (Dono, Caixa, Estoquista)
@@ -69,6 +93,7 @@ A cada push na `main` e em todo pull request, o GitHub Actions roda os testes co
 - [x] 6. Totem de autoatendimento com liberação para maiores de 18
 - [x] 7. Painel do dono e relatórios por período com Celery, Redis e CSV
 - [x] 8. Testes automatizados no CI e documentação
+- [x] Deploy da demo na Vercel
 - [ ] 9. CPF na nota
 - [ ] 10. Produtos por peso (balança)
 - [ ] 11. Assistente com IA (LangChain)
