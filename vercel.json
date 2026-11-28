@@ -15,5 +15,6 @@
     { "source": "/admin/(.*)", "destination": { "service": "api" } },
     { "source": "/static/(.*)", "destination": { "service": "api" } },
     { "source": "/(.*)", "destination": { "service": "web" } }
-  ]
+  ],
+  "crons": [{ "path": "/api/demo/resetar/", "schedule": "0 9 * * *" }]
 }
