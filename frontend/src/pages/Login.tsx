@@ -92,6 +92,9 @@ export function Login() {
           Senha
           <span className="campo-senha">
             <input
+              // O botão do olho está dentro do mesmo <label>; sem isto, o leitor de
+              // tela anunciaria o campo como "Senha Mostrar senha".
+              aria-label="Senha"
               type={verSenha ? "text" : "password"}
               autoComplete="current-password"
               required

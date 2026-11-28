@@ -1,0 +1,10 @@
+.git
+.venv
+.env
+__pycache__
+*.pyc
+db.sqlite3
+.coverage
+staticfiles
+frontend
+rascunho_venda.py
