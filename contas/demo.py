@@ -18,10 +18,11 @@ from contas.models import Usuario
 from estoque.models import Movimentacao, Produto
 from estoque.services import registrar_movimentacao
 from relatorios.models import Relatorio
-from vendas.models import Chamado, Venda
-from vendas.services import registrar_venda
+from vendas.models import Chamado, Sangria, Turno, Venda
+from vendas.services import abrir_turno, registrar_venda, turno_aberto
 
 SENHA_DEMO = "mercadinho-demo"
+PIN_DEMO = "1234"
 
 EQUIPE = [
     ("dono@mercadinho.com", "Jonathan", Usuario.Papel.DONO),
@@ -67,6 +68,7 @@ def popular(senha):
         )
         if criado:
             usuario.set_password(senha)
+            usuario.definir_pin(PIN_DEMO)
             # Na demo o dono NÃO é admin: a senha é pública no README.
             eh_admin = papel == Usuario.Papel.DONO and settings.DEBUG
             usuario.is_staff = eh_admin
@@ -74,6 +76,11 @@ def popular(senha):
             usuario.save()
         if papel == Usuario.Papel.DONO:
             dono = usuario
+
+    # A Bia já começa com o caixa aberto, para quem testa a demo poder vender na hora.
+    bia = Usuario.objects.get(email="bia@mercadinho.com")
+    if turno_aberto(bia) is None:
+        abrir_turno(bia, Decimal("100.00"))
 
     for nome, codigo, preco, quantidade, restrito in PRODUTOS:
         detalhes = dict(DETALHES.get(codigo, {}))
@@ -157,6 +164,8 @@ def resetar(senha):
     """
     Relatorio.objects.all().delete()
     Venda.objects.all().delete()  # os itens vão junto (CASCADE)
+    Sangria.objects.all().delete()
+    Turno.objects.all().delete()
     Chamado.objects.all().delete()
     Movimentacao.objects.all().delete()
     Produto.objects.all().delete()
@@ -164,6 +173,7 @@ def resetar(senha):
 
     for usuario in Usuario.objects.filter(email__in=[email for email, _, _ in EQUIPE]):
         usuario.set_password(senha)
+        usuario.definir_pin(PIN_DEMO)
         usuario.is_active = True
         usuario.tentativas_erradas = 0
         usuario.bloqueado_ate = None

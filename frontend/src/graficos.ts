@@ -1,4 +1,5 @@
 // Contas dos gráficos, separadas das telas para poder testar.
+import { reais } from "./dinheiro";
 import type { Pagamento } from "./tipos";
 
 export const COR_PAGAMENTO: Record<Pagamento, string> = {
@@ -26,6 +27,8 @@ export function fundoDaRosca(fatias: Fatia[]) {
 // "↑ 12% vs ontem": compara dois valores em centavos.
 export function comparacao(hoje: number, ontem: number) {
   if (ontem === 0) return hoje === 0 ? "igual a ontem" : "ontem: sem vendas";
+  // Começo do dia, sem vendas ainda: mostrar "↓ 100%" só assusta.
+  if (hoje === 0) return `ontem: R$ ${reais(ontem)}`;
   const diferenca = Math.round(((hoje - ontem) / ontem) * 100);
   if (diferenca === 0) return "igual a ontem";
   return `${diferenca > 0 ? "↑" : "↓"} ${Math.abs(diferenca)}% vs ontem`;

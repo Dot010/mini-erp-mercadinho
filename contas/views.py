@@ -10,6 +10,8 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from vendas.services import dono_pelo_pin
+
 from .autenticacao import token_expirou
 from .demo import SENHA_DEMO, resetar
 from .seguranca import LoginRecusado, entrar
@@ -83,3 +85,54 @@ def resetar_demo(request):
 
     resetar(SENHA_DEMO)
     return JsonResponse({"ok": True})
+
+
+class MeuPinSerializer(serializers.Serializer):
+    senha = serializers.CharField(write_only=True)
+    pin = serializers.RegexField(
+        r"^\d{4,6}$", error_messages={"invalid": "O PIN tem de 4 a 6 números."}
+    )
+
+
+class MeuPinView(APIView):
+    """Define (ou troca) o próprio PIN. Pede a senha, para ninguém trocar o PIN de outro."""
+
+    throttle_scope = "pin"
+
+    @extend_schema(request=MeuPinSerializer, responses={204: None})
+    def post(self, request):
+        entrada = MeuPinSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        if not request.user.check_password(entrada.validated_data["senha"]):
+            return Response({"detail": "Senha errada."}, status=status.HTTP_403_FORBIDDEN)
+        request.user.definir_pin(entrada.validated_data["pin"])
+        request.user.save(update_fields=["pin"])
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class ConferirPinSerializer(serializers.Serializer):
+    pin = serializers.CharField()
+    de = serializers.ChoiceField(choices=["eu", "dono"], default="eu")
+
+
+class ConferirPinView(APIView):
+    """Confere um PIN: o meu (destravar a tela) ou o de um dono (autorizar algo).
+
+    Um PIN de 4 números tem só 10 mil combinações: o limite de 5 tentativas por
+    minuto (throttle_scope "pin") é o que torna o chute inviável.
+    """
+
+    throttle_scope = "pin"
+
+    @extend_schema(request=ConferirPinSerializer, responses={204: None})
+    def post(self, request):
+        entrada = ConferirPinSerializer(data=request.data)
+        entrada.is_valid(raise_exception=True)
+        pin = entrada.validated_data["pin"]
+        if entrada.validated_data["de"] == "eu":
+            certo = request.user.confere_pin(pin)
+        else:
+            certo = dono_pelo_pin(pin) is not None
+        if not certo:
+            return Response({"detail": "PIN errado."}, status=status.HTTP_403_FORBIDDEN)
+        return Response(status=status.HTTP_204_NO_CONTENT)

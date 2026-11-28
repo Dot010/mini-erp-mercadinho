@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../api";
+import { useAuth } from "../auth/contexto";
 import { quantidadeDeItens, subtotal, textoItens, totalEmCentavos } from "../carrinho";
+import { Bloqueio } from "../components/Bloqueio";
 import { ChamadosTotem } from "../components/ChamadosTotem";
-import { paraCentavos, reais } from "../dinheiro";
-import type { Pagamento, Produto, Venda } from "../tipos";
+import { AbrirCaixa, FaixaTurno, Fechamento } from "../components/TurnoCaixa";
+import { deTexto, paraApi, paraCentavos, reais } from "../dinheiro";
+import type { Pagamento, Produto, Turno, Venda } from "../tipos";
 import { useCarrinho } from "../useCarrinho";
 
 const PAGAMENTOS: { valor: Pagamento; texto: string }[] = [
@@ -12,35 +15,74 @@ const PAGAMENTOS: { valor: Pagamento; texto: string }[] = [
   { valor: "pix", texto: "Pix" },
 ];
 
+type Desconto = { centavos: number; pin: string };
+
 export function Caixa() {
+  const { usuario } = useAuth();
   const { itens, colocar, tirar, esvaziar } = useCarrinho();
   const [codigo, setCodigo] = useState("");
   const [quantidade, setQuantidade] = useState(1);
+  const [achados, setAchados] = useState<Produto[]>([]);
   const [pagamento, setPagamento] = useState<Pagamento>("pix");
+  const [recebido, setRecebido] = useState("");
+  const [desconto, setDesconto] = useState<Desconto | null>(null);
+  const [pedindoDesconto, setPedindoDesconto] = useState(false);
   const [erro, setErro] = useState("");
   const [ultima, setUltima] = useState<Venda | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [turno, setTurno] = useState<Turno | null | undefined>(undefined); // undefined = carregando
+  const [fechado, setFechado] = useState<Turno | null>(null);
+  const [travado, setTravado] = useState(false);
   const campoCodigo = useRef<HTMLInputElement>(null);
   const finalizarRef = useRef<() => void>(() => {});
+
+  const ehCaixa = usuario?.papel === "caixa";
+
+  useEffect(() => {
+    api<Turno | null>("/turno/")
+      .then(setTurno)
+      .catch(() => setTurno(null));
+  }, []);
+
+  function adicionar(produto: Produto) {
+    colocar(produto, quantidade);
+    setQuantidade(1);
+    setAchados([]);
+  }
 
   async function bipar(evento: FormEvent) {
     evento.preventDefault();
     const lido = codigo;
     setCodigo("");
     setErro("");
+    setAchados([]);
     try {
-      const lidos = await api<Produto[]>(`/produtos/?codigo=${encodeURIComponent(lido)}`);
-      if (lidos.length === 0) throw new Error(`Nenhum produto com o código ${lido}.`);
-      colocar(lidos[0], quantidade);
-      setQuantidade(1);
+      // Só números: é o leitor. Com letras: a Bia está procurando pelo nome.
+      if (/^\d+$/.test(lido)) {
+        const lidos = await api<Produto[]>(`/produtos/?codigo=${encodeURIComponent(lido)}`);
+        if (lidos.length === 0) throw new Error(`Nenhum produto com o código ${lido}.`);
+        adicionar(lidos[0]);
+      } else {
+        const lidos = await api<Produto[]>(`/produtos/?busca=${encodeURIComponent(lido)}`);
+        const aVenda = lidos.filter((p) => p.ativo).slice(0, 6);
+        if (aVenda.length === 0) throw new Error(`Nenhum produto com "${lido}" no nome.`);
+        if (aVenda.length === 1) adicionar(aVenda[0]);
+        else setAchados(aVenda);
+      }
     } catch (e) {
       setErro((e as Error).message);
     }
     campoCodigo.current?.focus();
   }
 
+  const soma = totalEmCentavos(itens);
+  const total = Math.max(0, soma - (desconto?.centavos ?? 0));
+  const recebidoCentavos = pagamento === "dinheiro" ? deTexto(recebido) : null;
+  const troco = recebidoCentavos !== null ? recebidoCentavos - total : null;
+
   async function finalizar() {
     if (itens.length === 0 || enviando) return;
+    if (troco !== null && troco < 0) return setErro("O valor recebido é menor que o total.");
     setErro("");
     setEnviando(true);
     try {
@@ -52,10 +94,15 @@ export function Caixa() {
             produto: item.produto.codigo_barras,
             quantidade: item.quantidade,
           })),
+          ...(desconto && { desconto: paraApi(desconto.centavos), pin_dono: desconto.pin }),
+          ...(recebidoCentavos !== null && { recebido: paraApi(recebidoCentavos) }),
         },
       });
       setUltima(venda);
       esvaziar();
+      setDesconto(null);
+      setRecebido("");
+      api<Turno | null>("/turno/").then(setTurno).catch(() => {}); // atualiza a gaveta
     } catch (e) {
       setErro((e as Error).message);
     } finally {
@@ -84,23 +131,48 @@ export function Caixa() {
     return () => window.removeEventListener("keydown", atalho);
   }, []);
 
-  const total = totalEmCentavos(itens);
+  if (turno === undefined) return <p className="aviso-carregando">Carregando…</p>;
+  if (fechado) {
+    return (
+      <main className="pagina">
+        <Fechamento turno={fechado} aoContinuar={() => setFechado(null)} />
+      </main>
+    );
+  }
+  // O caixa precisa abrir o turno; o dono pode vender sem.
+  if (turno === null && ehCaixa) {
+    return (
+      <main className="pagina">
+        <AbrirCaixa aoAbrir={setTurno} />
+      </main>
+    );
+  }
 
   return (
     <main className="caixa">
+      {travado && <Bloqueio aoDestravar={() => setTravado(false)} />}
       <section className="caixa-itens" aria-label="Itens da venda">
+        {turno && (
+          <FaixaTurno
+            turno={turno}
+            aoMudar={setTurno}
+            aoFechar={(fechou) => {
+              setTurno(null);
+              setFechado(fechou);
+            }}
+          />
+        )}
         <form className="bipar" onSubmit={bipar}>
           <label className="campo-codigo">
             <span>
-              Código de barras <kbd>[F2]</kbd>
+              Código de barras ou nome <kbd>[F2]</kbd>
             </span>
             <input
               ref={campoCodigo}
               autoFocus
               required
-              inputMode="numeric"
               value={codigo}
-              onChange={(e) => setCodigo(e.target.value.trim())}
+              onChange={(e) => setCodigo(e.target.value.trimStart())}
             />
           </label>
           <label className="campo-qtd">
@@ -116,6 +188,17 @@ export function Caixa() {
             Adicionar
           </button>
         </form>
+
+        {achados.length > 0 && (
+          <div className="achados" role="group" aria-label="Produtos encontrados">
+            <span className="fraco pequeno">Qual deles?</span>
+            {achados.map((produto) => (
+              <button key={produto.id} type="button" className="botao claro" onClick={() => adicionar(produto)}>
+                {produto.nome} · R$ {reais(paraCentavos(produto.preco))}
+              </button>
+            ))}
+          </div>
+        )}
 
         {erro && <p role="alert" className="alerta">{erro}</p>}
 
@@ -173,6 +256,14 @@ export function Caixa() {
             <span>R$</span>
             {reais(total)}
           </div>
+          {desconto && (
+            <div className="etiqueta-topo">
+              <span>desconto R$ {reais(desconto.centavos)}</span>
+              <button type="button" className="link" onClick={() => setDesconto(null)}>
+                tirar
+              </button>
+            </div>
+          )}
         </div>
 
         <fieldset className="pagamentos">
@@ -191,6 +282,34 @@ export function Caixa() {
           </div>
         </fieldset>
 
+        {pagamento === "dinheiro" && (
+          <div className="troco">
+            <label>
+              Recebido (R$)
+              <input
+                inputMode="decimal"
+                placeholder="50,00"
+                value={recebido}
+                onChange={(e) => setRecebido(e.target.value)}
+              />
+            </label>
+            <p className="mono" aria-live="polite">
+              {troco === null ? "Troco: —" : troco < 0 ? `Faltam R$ ${reais(-troco)}` : `Troco: R$ ${reais(troco)}`}
+            </p>
+          </div>
+        )}
+
+        {pedindoDesconto && (
+          <FormDesconto
+            soma={soma}
+            aoAplicar={(novo) => {
+              setDesconto(novo);
+              setPedindoDesconto(false);
+            }}
+            aoCancelar={() => setPedindoDesconto(false)}
+          />
+        )}
+
         <button
           type="button"
           className="botao grande"
@@ -199,17 +318,76 @@ export function Caixa() {
         >
           Finalizar venda <kbd>[F9]</kbd>
         </button>
-        <button type="button" className="link" onClick={esvaziar}>
-          Limpar a venda
-        </button>
+        <div className="acoes">
+          <button type="button" className="link" onClick={esvaziar}>
+            Limpar a venda
+          </button>
+          {!desconto && itens.length > 0 && (
+            <button type="button" className="link" onClick={() => setPedindoDesconto(true)}>
+              Desconto
+            </button>
+          )}
+          <button type="button" className="link" onClick={() => setTravado(true)}>
+            Travar a tela
+          </button>
+        </div>
 
         {ultima && (
           <p role="status" className="mono fraco pequeno ultima">
-            última venda: #{ultima.id} · R$ {reais(paraCentavos(ultima.total))} ·{" "}
-            {ultima.pagamento}
+            última venda: #{ultima.id} · R$ {reais(paraCentavos(ultima.total))} · {ultima.pagamento}
+            {ultima.troco && ` · troco R$ ${reais(paraCentavos(ultima.troco))}`}
           </p>
         )}
       </aside>
     </main>
+  );
+}
+
+type PropsDesconto = { soma: number; aoAplicar: (desconto: Desconto) => void; aoCancelar: () => void };
+
+// O desconto só vale com o PIN do dono. A API confere de novo na hora da venda.
+function FormDesconto({ soma, aoAplicar, aoCancelar }: PropsDesconto) {
+  const [valor, setValor] = useState("");
+  const [pin, setPin] = useState("");
+  const [erro, setErro] = useState("");
+
+  async function aplicar(evento: FormEvent) {
+    evento.preventDefault();
+    const centavos = deTexto(valor);
+    if (centavos === null || centavos === 0) return setErro("Digite o valor do desconto.");
+    if (centavos > soma * 0.3) return setErro("O desconto pode ser de no máximo 30% da compra.");
+    try {
+      await api("/pin/conferir/", { metodo: "POST", corpo: { pin, de: "dono" } });
+      aoAplicar({ centavos, pin });
+    } catch (e) {
+      setErro((e as Error).message);
+      setPin("");
+    }
+  }
+
+  return (
+    <form className="painel-form" onSubmit={aplicar} aria-label="Desconto">
+      <h2>Desconto</h2>
+      <label>
+        Valor (R$)
+        <input autoFocus inputMode="decimal" value={valor} onChange={(e) => setValor(e.target.value)} />
+      </label>
+      <label>
+        PIN do dono
+        <input
+          type="password"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={6}
+          value={pin}
+          onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
+        />
+      </label>
+      {erro && <p role="alert" className="alerta">{erro}</p>}
+      <div className="acoes">
+        <button type="submit" className="botao">Aplicar</button>
+        <button type="button" className="link" onClick={aoCancelar}>Cancelar</button>
+      </div>
+    </form>
   );
 }

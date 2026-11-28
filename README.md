@@ -16,6 +16,8 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 > A demo roda no plano gratuito da Vercel, com PostgreSQL no Neon. Para caber nele, os relatórios são gerados na própria requisição (`CELERY_TASK_ALWAYS_EAGER`); em produção, eles iriam para um worker do Celery separado. Os dados da demo voltam ao começo todo dia às 6h (horário de Brasília), com 30 dias de vendas de exemplo para o painel e os relatórios. Pode testar à vontade.
 
 **Dicas para testar:**
+- O PIN de todos na demo é `1234`: destrava a tela do caixa ("Travar a tela") e, o do Dono, autoriza desconto.
+- No caixa, dá para digitar o nome do produto em vez do código (ex.: `caf`), e no dinheiro o troco aparece sozinho.
 - No totem, passe a cerveja (`7890000000006`) para ver a conferência de maiores de 18. Depois, entre como Caixa em outra aba para liberar.
 - Para sair do totem: **Ctrl + Alt + Shift + Q** (não tem botão de sair, de propósito: quem usa é o cliente).
 

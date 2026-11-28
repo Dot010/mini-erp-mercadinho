@@ -69,8 +69,24 @@ export type Venda = {
   pagamento: Pagamento;
   status: "finalizada" | "cancelada";
   total: string;
+  desconto: string;
+  recebido: string | null;
+  troco: string | null;
   criada_em: string;
   itens: ItemVenda[];
+};
+
+export type Turno = {
+  id: number;
+  fundo: string;
+  aberto_em: string;
+  fechado_em: string | null;
+  vendas: number;
+  sangrias: { id: number; valor: string; motivo: string; criada_em: string }[];
+  na_gaveta: string | null;
+  esperado: string | null;
+  contado: string | null;
+  diferenca: string | null;
 };
 
 export type Chamado = {

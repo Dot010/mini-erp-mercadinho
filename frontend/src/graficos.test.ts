@@ -26,6 +26,10 @@ describe("comparacao", () => {
     expect(comparacao(5000, 0)).toBe("ontem: sem vendas");
     expect(comparacao(0, 0)).toBe("igual a ontem");
   });
+
+  it("de manhã, sem vendas, mostra quanto foi ontem", () => {
+    expect(comparacao(0, 24530)).toBe("ontem: R$ 245,30");
+  });
 });
 
 describe("margem e validade", () => {
