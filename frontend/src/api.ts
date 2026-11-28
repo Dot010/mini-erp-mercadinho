@@ -45,6 +45,10 @@ export async function api<T>(
   });
 
   const corpo = resposta.status === 204 ? null : await resposta.json().catch(() => null);
+    if (resposta.status === 401 && caminho !== "/login/") {
+    guardarToken(null);
+    window.location.assign("/login");
+  }
   if (!resposta.ok) throw new ErroApi(resposta.status, mensagemDoErro(resposta.status, corpo));
   return corpo as T;
 }
