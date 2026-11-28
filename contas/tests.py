@@ -1,4 +1,5 @@
 from django.contrib.auth import authenticate
+from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 
@@ -29,7 +30,7 @@ class UsuarioTest(TestCase):
     def test_email_nao_repete(self):
         Usuario.objects.create_user(email="a@a.com", password=SENHA)
 
-        with self.assertRaises(Exception):
+        with self.assertRaises(IntegrityError):
             Usuario.objects.create_user(email="a@a.com", password=SENHA)
 
     def test_superusuario_e_dono(self):
