@@ -27,6 +27,7 @@ export function ProvedorAuth({ children }: { children: ReactNode }) {
   }
 
   function sair() {
+    api("/sair/", { metodo: "POST" }).catch(() => {});
     guardarToken(null);
     setUsuario(null);
   }

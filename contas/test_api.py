@@ -54,3 +54,13 @@ class LoginAPITest(APITestCase):
         resposta = self.entrar(SENHA)
 
         self.assertEqual(resposta.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
+
+
+    def test_sair_apaga_o_token(self):
+        token = self.entrar(SENHA).data["token"]
+        self.client.credentials(HTTP_AUTHORIZATION=f"Token {token}")
+
+        self.client.post(reverse("sair"))
+
+        resposta = self.client.get(reverse("eu"))
+        self.assertEqual(resposta.status_code, status.HTTP_401_UNAUTHORIZED)
