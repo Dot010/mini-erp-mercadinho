@@ -1,0 +1,9 @@
+# Para a imagem da tela só interessam o front e o nginx.conf.
+*
+!frontend
+!docker/nginx.conf
+frontend/node_modules
+frontend/dist
+frontend/test-results
+frontend/playwright-report
+frontend/.env.local

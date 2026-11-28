@@ -1,4 +1,5 @@
 # A API (Django) numa imagem. Usada pelo `docker compose --profile completo`.
+# Fica em docker/ para a Vercel não confundir o projeto com um container.
 FROM python:3.13-slim
 
 # Sem .pyc e com o log aparecendo na hora.

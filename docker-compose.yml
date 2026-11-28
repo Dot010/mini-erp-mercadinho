@@ -22,7 +22,9 @@ services:
   # O sistema inteiro em containers: docker compose --profile completo up -d --build
   # Depois abra http://localhost:8080. No dia a dia, sem o --profile, sobem só o banco e o Redis.
   api:
-    build: .
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
     profiles: [completo]
     env_file: .env
     environment: &dentro-do-docker
@@ -37,7 +39,9 @@ services:
         condition: service_started
 
   worker:
-    build: .
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
     profiles: [completo]
     env_file: .env
     environment: *dentro-do-docker
@@ -45,7 +49,10 @@ services:
     depends_on: *espera-o-banco
 
   web:
-    build: ./frontend
+    build:
+      # O contexto é a raiz para o nginx.conf (em docker/) e o código do front caberem.
+      context: .
+      dockerfile: docker/web.Dockerfile
     profiles: [completo]
     ports:
       - "8080:80"
