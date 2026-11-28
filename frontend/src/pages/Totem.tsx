@@ -2,21 +2,19 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth/contexto";
 import {
-  adicionar,
   quantidadeDeItens,
-  remover,
   subtotal,
   totalEmCentavos,
   type Item,
 } from "../carrinho";
 import { paraCentavos, reais } from "../dinheiro";
 import type { Chamado, Produto, Venda } from "../tipos";
+import { useCarrinho } from "../useCarrinho";
 
 export function Totem() {
   const { sair } = useAuth();
+  const { itens, colocar, tirar, esvaziar } = useCarrinho();
   const [codigo, setCodigo] = useState("");
-  const [itens, setItens] = useState<Item[]>([]);
-  const itensAgora = useRef<Item[]>([]);
   const [ultimo, setUltimo] = useState<Produto | null>(null);
   const [erro, setErro] = useState("");
   const campo = useRef<HTMLInputElement>(null);
@@ -32,10 +30,6 @@ export function Totem() {
       setErro((e as Error).message);
     }
   }
-  function mudarItens(novos: Item[]) {
-    itensAgora.current = novos;
-    setItens(novos);
-  }
 
   async function bipar(evento: FormEvent) {
     evento.preventDefault();
@@ -49,7 +43,7 @@ export function Totem() {
       if (lidos.length === 0)
         throw new Error("Não achamos este produto. Chame um atendente.");
       const produto = lidos[0];
-      mudarItens(adicionar(itensAgora.current, produto, 1));
+      colocar(produto, 1);
       setUltimo(produto);
       if (produto.restrito && !chamado) await chamarAtendente(produto.nome);
     } catch (e) {
@@ -61,12 +55,12 @@ export function Totem() {
   function mudarQuantidade(item: Item, quanto: number) {
     setErro("");
     if (item.quantidade + quanto <= 0) {
-      mudarItens(remover(itensAgora.current, item.produto.id));
+      tirar(item.produto.id);
       campo.current?.focus();
       return;
     }
     try {
-      mudarItens(adicionar(itensAgora.current, item.produto, quanto));
+      colocar(item.produto, quanto);
     } catch (e) {
       setErro((e as Error).message);
     }
@@ -89,10 +83,10 @@ export function Totem() {
       setPago(null);
       setUltimo(null);
       setChamado(null);
-      mudarItens([]);
+      esvaziar();
     }, 6000);
     return () => clearTimeout(espera);
-  }, [pago]);
+  }, [pago, esvaziar]);
 
   useEffect(() => {
     // Atalho do funcionário para sair do totem: Ctrl + Alt + Shift + Q.
@@ -237,9 +231,7 @@ export function Totem() {
                     type="button"
                     className="remover"
                     aria-label={`Tirar ${item.produto.nome}`}
-                    onClick={() =>
-                      mudarItens(remover(itensAgora.current, item.produto.id))
-                    }
+                    onClick={() => tirar(item.produto.id)}
                   >
                     ×
                   </button>

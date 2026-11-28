@@ -1,16 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../api";
-import {
-  adicionar,
-  quantidadeDeItens,
-  remover,
-  subtotal,
-  totalEmCentavos,
-  type Item,
-} from "../carrinho";
+import { quantidadeDeItens, subtotal, totalEmCentavos } from "../carrinho";
 import { ChamadosTotem } from "../components/ChamadosTotem";
 import { paraCentavos, reais } from "../dinheiro";
 import type { Pagamento, Produto, Venda } from "../tipos";
+import { useCarrinho } from "../useCarrinho";
 
 const PAGAMENTOS: { valor: Pagamento; texto: string }[] = [
   { valor: "dinheiro", texto: "Dinheiro" },
@@ -19,22 +13,15 @@ const PAGAMENTOS: { valor: Pagamento; texto: string }[] = [
 ];
 
 export function Caixa() {
+  const { itens, colocar, tirar, esvaziar } = useCarrinho();
   const [codigo, setCodigo] = useState("");
   const [quantidade, setQuantidade] = useState(1);
-  const [itens, setItens] = useState<Item[]>([]);
-
-  const itensAgora = useRef<Item[]>([]);
   const [pagamento, setPagamento] = useState<Pagamento>("pix");
   const [erro, setErro] = useState("");
   const [ultima, setUltima] = useState<Venda | null>(null);
   const [enviando, setEnviando] = useState(false);
   const campoCodigo = useRef<HTMLInputElement>(null);
   const finalizarRef = useRef<() => void>(() => {});
-
-  function mudarItens(novos: Item[]) {
-    itensAgora.current = novos;
-    setItens(novos);
-  }
 
   async function bipar(evento: FormEvent) {
     evento.preventDefault();
@@ -44,7 +31,7 @@ export function Caixa() {
     try {
       const lidos = await api<Produto[]>(`/produtos/?codigo=${encodeURIComponent(lido)}`);
       if (lidos.length === 0) throw new Error(`Nenhum produto com o código ${lido}.`);
-      mudarItens(adicionar(itensAgora.current, lidos[0], quantidade));
+      colocar(lidos[0], quantidade);
       setQuantidade(1);
     } catch (e) {
       setErro((e as Error).message);
@@ -68,7 +55,7 @@ export function Caixa() {
         },
       });
       setUltima(venda);
-      mudarItens([]);
+      esvaziar();
     } catch (e) {
       setErro((e as Error).message);
     } finally {
@@ -162,7 +149,7 @@ export function Caixa() {
                       type="button"
                       className="remover"
                       aria-label={`Remover ${item.produto.nome}`}
-                      onClick={() => mudarItens(remover(itens, item.produto.id))}
+                      onClick={() => tirar(item.produto.id)}
                     >
                       ×
                     </button>
@@ -212,7 +199,7 @@ export function Caixa() {
         >
           Finalizar venda <kbd>[F9]</kbd>
         </button>
-        <button type="button" className="link" onClick={() => mudarItens([])}>
+        <button type="button" className="link" onClick={esvaziar}>
           Limpar a venda
         </button>
 
