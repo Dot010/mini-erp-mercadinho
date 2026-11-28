@@ -1,7 +1,10 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { api, baixarArquivo } from "../api";
+import { Colunas } from "../components/Colunas";
+import { Rosca } from "../components/Rosca";
 import { paraCentavos, reais } from "../dinheiro";
-import type { Relatorio } from "../tipos";
+import { COR_PAGAMENTO, dataBR } from "../graficos";
+import { NOME_PAGAMENTO, type Relatorio, type Resumo } from "../tipos";
 
 const NOME_STATUS: Record<Relatorio["status"], string> = {
   pendente: "Gerando…",
@@ -17,17 +20,13 @@ function inicioDoMesISO() {
   return hojeISO().slice(0, 8) + "01";
 }
 
-function dataBR(iso: string) {
-  const [ano, mes, dia] = iso.split("-");
-  return `${dia}/${mes}/${ano}`;
-}
-
 export function Relatorios() {
   const [lista, setLista] = useState<Relatorio[]>([]);
   const [inicio, setInicio] = useState(inicioDoMesISO);
   const [fim, setFim] = useState(hojeISO);
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [aberto, setAberto] = useState<number | null>(null);
 
   function carregar() {
     api<Relatorio[]>("/relatorios/")
@@ -137,13 +136,23 @@ export function Relatorios() {
                   </td>
                   <td className="num">
                     {relatorio.status === "pronto" && (
-                      <button
-                        type="button"
-                        className="botao claro"
-                        onClick={() => baixar(relatorio)}
-                      >
-                        Baixar CSV
-                      </button>
+                      <div className="acoes acoes-direita">
+                        <button
+                          type="button"
+                          className="botao claro"
+                          aria-expanded={aberto === relatorio.id}
+                          onClick={() => setAberto(aberto === relatorio.id ? null : relatorio.id)}
+                        >
+                          {aberto === relatorio.id ? "Fechar" : "Ver"}
+                        </button>
+                        <button
+                          type="button"
+                          className="botao claro"
+                          onClick={() => baixar(relatorio)}
+                        >
+                          Baixar CSV
+                        </button>
+                      </div>
                     )}
                   </td>
                 </tr>
@@ -152,6 +161,62 @@ export function Relatorios() {
           </table>
         </div>
       )}
+
+      {lista.map(
+        (relatorio) =>
+          relatorio.id === aberto &&
+          relatorio.dados && (
+            <DetalheRelatorio
+              key={relatorio.id}
+              periodo={`${dataBR(relatorio.inicio)} a ${dataBR(relatorio.fim)}`}
+              dados={relatorio.dados}
+            />
+          ),
+      )}
     </main>
+  );
+}
+
+function DetalheRelatorio({ periodo, dados }: { periodo: string; dados: Resumo }) {
+  const pagamentos = dados.por_pagamento.map((linha) => ({
+    rotulo: `${NOME_PAGAMENTO[linha.pagamento]} (${linha.vendas})`,
+    valor: paraCentavos(linha.total),
+    cor: COR_PAGAMENTO[linha.pagamento],
+    detalhe: `R$ ${reais(paraCentavos(linha.total))}`,
+  }));
+
+  return (
+    <section className="detalhe-relatorio" aria-label={`Relatório de ${periodo}`}>
+      <h2>{periodo}</h2>
+      <div className="cartoes-estoque">
+        <div className="cartao"><span>Total vendido</span><strong>R$ {reais(paraCentavos(dados.total))}</strong></div>
+        <div className="cartao"><span>Vendas</span><strong>{dados.vendas}</strong></div>
+        <div className="cartao"><span>Ticket médio</span><strong>R$ {reais(paraCentavos(dados.ticket_medio))}</strong></div>
+        {/* Relatórios antigos não têm lucro: só aparece se existir. */}
+        {dados.lucro !== undefined && (
+          <div className="cartao">
+            <span>Lucro bruto ({dados.margem ?? 0}%)</span>
+            <strong>R$ {reais(paraCentavos(dados.lucro))}</strong>
+          </div>
+        )}
+        {dados.movimento && (
+          <div className="cartao">
+            <span>Entradas × saídas (un.)</span>
+            <strong>
+              {dados.movimento.entradas} × {dados.movimento.saidas}
+            </strong>
+          </div>
+        )}
+      </div>
+      <div className="graficos">
+        {dados.por_dia && <Colunas dias={dados.por_dia} />}
+        <Rosca
+          titulo="Por pagamento"
+          fatias={pagamentos}
+          centro={String(dados.vendas)}
+          legendaCentro={dados.vendas === 1 ? "venda" : "vendas"}
+        />
+      </div>
+    </section>
   );
 }

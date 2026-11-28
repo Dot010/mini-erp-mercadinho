@@ -1,22 +1,48 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
+import { NOME_CATEGORIA, type Categoria, type Produto, type Unidade } from "../tipos";
 
-type Props = { aoTerminar: () => void; aoCancelar: () => void };
+type Props = { produto?: Produto; aoTerminar: () => void; aoCancelar: () => void };
 
-export function FormProduto({ aoTerminar, aoCancelar }: Props) {
-  const [nome, setNome] = useState("");
-  const [codigo, setCodigo] = useState("");
-  const [preco, setPreco] = useState("");
+const UNIDADES: Record<Unidade, string> = { un: "unidade", kg: "quilo", l: "litro", cx: "caixa" };
+
+// Quem digita "8,49" quer dizer 8.49: a API só entende o ponto.
+const comPonto = (valor: string) => valor.replace(",", ".");
+const comVirgula = (valor?: string) => (valor ?? "").replace(".", ",");
+
+// Um formulário para os dois casos: sem `produto`, cadastra; com `produto`, edita.
+export function FormProduto({ produto, aoTerminar, aoCancelar }: Props) {
+  const editando = produto !== undefined;
+  const [nome, setNome] = useState(produto?.nome ?? "");
+  const [codigo, setCodigo] = useState(produto?.codigo_barras ?? "");
+  const [preco, setPreco] = useState(comVirgula(produto?.preco));
+  const [custo, setCusto] = useState(comVirgula(produto?.custo));
+  const [categoria, setCategoria] = useState<Categoria>(produto?.categoria ?? "mercearia");
+  const [unidade, setUnidade] = useState<Unidade>(produto?.unidade ?? "un");
+  const [descricao, setDescricao] = useState(produto?.descricao ?? "");
+  const [validade, setValidade] = useState(produto?.validade ?? "");
+  const [minimo, setMinimo] = useState(produto?.estoque_minimo ?? 5);
   const [erro, setErro] = useState("");
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
+    const corpo = {
+      nome,
+      codigo_barras: codigo,
+      preco: comPonto(preco),
+      custo: comPonto(custo || "0"),
+      categoria,
+      unidade,
+      descricao,
+      validade: validade || null,
+      estoque_minimo: minimo,
+    };
     try {
-      await api("/produtos/", {
-        metodo: "POST",
-        // Quem digita "8,49" quer dizer 8.49: a API só entende o ponto.
-        corpo: { nome, codigo_barras: codigo, preco: preco.replace(",", ".") },
-      });
+      if (editando) {
+        await api(`/produtos/${produto.id}/`, { metodo: "PATCH", corpo });
+      } else {
+        await api("/produtos/", { metodo: "POST", corpo });
+      }
       aoTerminar();
     } catch (e) {
       setErro((e as Error).message);
@@ -24,37 +50,100 @@ export function FormProduto({ aoTerminar, aoCancelar }: Props) {
   }
 
   return (
-    <form className="painel-form" onSubmit={enviar} aria-label="Novo produto">
-      <h2>Novo produto</h2>
+    <form
+      className="painel-form form-produto"
+      onSubmit={enviar}
+      aria-label={editando ? `Editar ${produto.nome}` : "Novo produto"}
+    >
+      <h2>{editando ? `Editar ${produto.nome}` : "Novo produto"}</h2>
       <label>
         Nome
         <input required maxLength={120} value={nome} onChange={(e) => setNome(e.target.value)} />
       </label>
       <label>
-        Código de barras
+        Descrição curta <span className="fraco pequeno">(aparece no totem)</span>
         <input
-          required
-          inputMode="numeric"
-          maxLength={14}
-          value={codigo}
-          onChange={(e) => setCodigo(e.target.value.trim())}
+          maxLength={120}
+          placeholder="Pilsen, lata 350 ml"
+          value={descricao}
+          onChange={(e) => setDescricao(e.target.value)}
         />
       </label>
-      <label>
-        Preço (R$)
-        <input
-          required
-          inputMode="decimal"
-          placeholder="8,49"
-          value={preco}
-          onChange={(e) => setPreco(e.target.value)}
-        />
-      </label>
-      <p className="fraco pequeno">O produto nasce com estoque 0. Depois, lance uma entrada.</p>
+      <div className="form-linha">
+        <label>
+          Código de barras
+          <input
+            required
+            inputMode="numeric"
+            maxLength={14}
+            value={codigo}
+            onChange={(e) => setCodigo(e.target.value.trim())}
+          />
+        </label>
+        <label>
+          Categoria
+          <select value={categoria} onChange={(e) => setCategoria(e.target.value as Categoria)}>
+            {(Object.keys(NOME_CATEGORIA) as Categoria[]).map((chave) => (
+              <option key={chave} value={chave}>
+                {NOME_CATEGORIA[chave]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="form-linha">
+        <label>
+          Preço (R$)
+          <input
+            required
+            inputMode="decimal"
+            placeholder="8,49"
+            value={preco}
+            onChange={(e) => setPreco(e.target.value)}
+          />
+        </label>
+        <label>
+          Custo (R$)
+          <input
+            inputMode="decimal"
+            placeholder="6,10"
+            value={custo}
+            onChange={(e) => setCusto(e.target.value)}
+          />
+        </label>
+        <label>
+          Vendido por
+          <select value={unidade} onChange={(e) => setUnidade(e.target.value as Unidade)}>
+            {(Object.keys(UNIDADES) as Unidade[]).map((chave) => (
+              <option key={chave} value={chave}>
+                {UNIDADES[chave]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className="form-linha">
+        <label>
+          Validade <span className="fraco pequeno">(lote mais próximo)</span>
+          <input type="date" value={validade} onChange={(e) => setValidade(e.target.value)} />
+        </label>
+        <label>
+          Estoque mínimo
+          <input
+            type="number"
+            min={0}
+            value={minimo}
+            onChange={(e) => setMinimo(Math.max(0, Number(e.target.value)))}
+          />
+        </label>
+      </div>
+      {!editando && (
+        <p className="fraco pequeno">O produto nasce com estoque 0. Depois, lance uma entrada.</p>
+      )}
       {erro && <p role="alert" className="alerta">{erro}</p>}
       <div className="acoes">
         <button type="submit" className="botao">
-          Cadastrar
+          {editando ? "Salvar" : "Cadastrar"}
         </button>
         <button type="button" className="link" onClick={aoCancelar}>
           Cancelar

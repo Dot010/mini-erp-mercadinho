@@ -35,6 +35,7 @@ def registrar_venda(operador, itens, pagamento, chamado=None):
             produto=saida.produto,
             quantidade=quantidade,
             preco_unitario=saida.produto.preco,
+            custo_unitario=saida.produto.custo,
         )
         total += item.subtotal
 

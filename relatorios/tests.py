@@ -1,3 +1,4 @@
+from datetime import timedelta
 from decimal import Decimal
 from unittest import mock
 
@@ -72,6 +73,40 @@ class PainelTest(APITestCase):
         resposta = self.client.get(reverse("painel"))
 
         self.assertEqual(resposta.status_code, status.HTTP_403_FORBIDDEN)
+
+
+    def test_lucro_usa_o_custo_do_dia_da_venda(self):
+        Produto.objects.filter(pk=self.arroz.pk).update(custo=Decimal("20.00"))
+        self.arroz.refresh_from_db()
+        registrar_venda(self.bia, [(self.arroz, 2)], "pix")  # (27,90 - 20,00) x 2
+        # O custo subiu depois: não muda o lucro de hoje.
+        Produto.objects.filter(pk=self.arroz.pk).update(custo=Decimal("25.00"))
+
+        resposta = self.client.get(reverse("painel"))
+
+        self.assertEqual(resposta.data["lucro"], "15.80")
+        self.assertEqual(resposta.data["margem"], 28.3)
+
+    def test_painel_mostra_ontem_e_o_que_precisa_repor(self):
+        Produto.objects.filter(pk=self.cafe.pk).update(
+            estoque_minimo=25,  # tem 20
+            validade=timezone.localdate() + timedelta(days=3),
+        )
+
+        dados = self.client.get(reverse("painel")).data
+
+        self.assertEqual(dados["ontem"], "0.00")
+        self.assertEqual([p["nome"] for p in dados["repor"]], ["Café 500g"])
+        self.assertEqual([p["nome"] for p in dados["vencendo"]], ["Café 500g"])
+        self.assertEqual(dados["situacao"], {"ok": 1, "acabando": 1, "sem": 0})
+
+    def test_vendas_por_dia_e_movimento(self):
+        registrar_venda(self.bia, [(self.arroz, 1)], "pix")
+
+        dados = self.client.get(reverse("painel")).data
+
+        self.assertEqual(dados["por_dia"][0]["vendas"], 1)
+        self.assertEqual(dados["movimento"], {"entradas": 40, "saidas": 1})
 
 
 class RelatorioTest(APITestCase):

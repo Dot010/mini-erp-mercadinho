@@ -1,4 +1,5 @@
 import csv
+from datetime import timedelta
 
 from django.db import transaction
 from django.http import HttpResponse
@@ -13,7 +14,7 @@ from rest_framework.views import APIView
 from contas.permissoes import SoDono
 from vendas.models import Venda
 
-from .calculos import resumo
+from .calculos import resumo, situacao_estoque, total_do_dia
 from .models import Relatorio
 from .serializers import RelatorioSerializer
 from .tasks import gerar_relatorio
@@ -36,10 +37,16 @@ def celula(texto):
 class PainelView(APIView):
     permission_classes = [SoDono]
 
-    @extend_schema(responses=OpenApiTypes.OBJECT, description="O resumo de hoje.")
+    @extend_schema(responses=OpenApiTypes.OBJECT, description="O resumo de hoje e o estoque.")
     def get(self, request):
         hoje = timezone.localdate()
-        return Response(resumo(hoje, hoje))
+        return Response(
+            {
+                **resumo(hoje, hoje),
+                "ontem": total_do_dia(hoje - timedelta(days=1)),
+                **situacao_estoque(),
+            }
+        )
 
 
 class RelatorioViewSet(
@@ -76,6 +83,8 @@ class RelatorioViewSet(
         escritor.writerow(["Total vendido", virgula(dados["total"])])
         escritor.writerow(["Vendas", dados["vendas"]])
         escritor.writerow(["Ticket médio", virgula(dados["ticket_medio"])])
+        if "lucro" in dados:  # relatórios antigos não têm o lucro
+            escritor.writerow(["Lucro bruto", virgula(dados["lucro"])])
         escritor.writerow([])
         escritor.writerow(["Produto", "Unidades"])
         for item in dados["mais_vendidos"]:

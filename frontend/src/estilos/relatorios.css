@@ -1,3 +1,6 @@
 /* Tela de relatórios */
 .relatorio-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px; }
 .relatorio-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--fraco); }
+.acoes-direita { justify-content: flex-end; }
+.detalhe-relatorio { border: 1px solid var(--tinta); padding: 18px; display: flex; flex-direction: column; gap: 18px; background: #ffffff; }
+.detalhe-relatorio h2 { margin: 0; font-size: 20px; }

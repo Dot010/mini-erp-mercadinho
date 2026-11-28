@@ -201,7 +201,11 @@ export function Totem() {
               Confira se é este o produto na sua mão:
             </span>
             <span className="totem-grande">{destaque.nome}</span>
-            <span className="mono">R$ {reais(paraCentavos(destaque.preco))}</span>
+            {destaque.descricao && <span>{destaque.descricao}</span>}
+            <span className="mono">
+              R$ {reais(paraCentavos(destaque.preco))}
+              <span className="fraco"> · código {destaque.codigo_barras}</span>
+            </span>
           </>
         ) : (
           <span className="totem-grande fraco">Passe o primeiro produto</span>

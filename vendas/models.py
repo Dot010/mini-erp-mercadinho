@@ -43,6 +43,10 @@ class ItemVenda(models.Model):
     )
     quantidade = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     preco_unitario = models.DecimalField("preço unitário", max_digits=10, decimal_places=2)
+    # O custo do dia da venda, igual ao preço: se o custo mudar amanhã, o lucro de hoje não muda.
+    custo_unitario = models.DecimalField(
+        "custo unitário", max_digits=10, decimal_places=2, default=Decimal("0.00")
+    )
 
     class Meta:
         verbose_name = "item"

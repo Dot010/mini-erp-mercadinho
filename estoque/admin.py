@@ -6,8 +6,10 @@ from .services import registrar_movimentacao
 
 @admin.register(Produto)
 class ProdutoAdmin(admin.ModelAdmin):
-    list_display = ["nome", "codigo_barras", "preco", "estoque", "ativo", "restrito"]
-    list_filter = ["ativo", "restrito"]
+    list_display = [
+        "nome", "codigo_barras", "categoria", "preco", "custo", "estoque", "validade", "ativo"
+    ]
+    list_filter = ["ativo", "restrito", "categoria"]
     search_fields = ["nome", "codigo_barras"]
     readonly_fields = ["estoque"]
 

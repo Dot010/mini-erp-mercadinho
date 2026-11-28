@@ -1,0 +1,33 @@
+/* Tela do estoque: cartões, ordenar, detalhe e etiqueta de gôndola */
+.cartoes-estoque { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.cartao { border: 1px solid var(--linha); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; background: #ffffff; }
+.cartao span { font-size: 13px; color: var(--fraco); }
+.cartao strong { font-size: 26px; font-family: var(--mono); }
+.cartao.alerta-leve strong { color: var(--vermelho); }
+.ordenar { border: 0; background: transparent; padding: 0; font: inherit; color: inherit; cursor: pointer; min-height: 32px; }
+.ordenar:hover { color: var(--tinta); text-decoration: underline; }
+.nome-produto { border: 0; background: transparent; padding: 0; font: inherit; font-weight: 600; color: var(--tinta); cursor: pointer; text-align: left; text-decoration: underline; text-decoration-color: var(--borda); text-underline-offset: 3px; }
+.categoria { display: block; font-size: 13px; font-weight: 400; color: var(--fraco); }
+.detalhe-produto { border: 1px solid var(--tinta); padding: 18px; display: flex; flex-direction: column; gap: 14px; background: #ffffff; }
+.detalhe-produto h2 { margin: 0; font-size: 20px; }
+.detalhe-produto h3 { margin: 0; font-size: 16px; }
+.detalhe-dados { margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+.detalhe-dados dt { font-size: 13px; color: var(--fraco); }
+.detalhe-dados dd { margin: 2px 0 0; font-weight: 600; }
+.form-produto { max-width: 640px; }
+.form-linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.form-produto select { min-height: 48px; font-size: 16px; border: 1px solid var(--borda); border-radius: 3px; background: #ffffff; padding: 0 10px; }
+
+.etiqueta-gondola { width: 300px; border: 2px solid var(--tinta); display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 12px; background: var(--etiqueta); color: var(--tinta); }
+.gondola-nome { grid-column: 1 / -1; font-weight: 700; font-size: 16px; }
+.gondola-descricao { grid-column: 1 / -1; font-size: 12px; min-height: 14px; }
+.gondola-preco { font-size: 34px; font-weight: 700; line-height: 1; }
+.gondola-preco small { font-size: 13px; font-weight: 600; }
+.gondola-codigo { align-self: end; font-size: 11px; }
+
+/* Na impressão, só a etiqueta aparece. */
+@media print {
+  body * { visibility: hidden; }
+  .etiqueta-gondola, .etiqueta-gondola * { visibility: visible; }
+  .etiqueta-gondola { position: absolute; left: 0; top: 0; }
+}

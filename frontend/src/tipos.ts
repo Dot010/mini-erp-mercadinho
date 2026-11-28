@@ -7,14 +7,51 @@ export type Usuario = {
   papel: Papel;
 };
 
+export type Categoria =
+  | "mercearia"
+  | "bebidas"
+  | "laticinios"
+  | "hortifruti"
+  | "higiene"
+  | "limpeza"
+  | "outros";
+
+export const NOME_CATEGORIA: Record<Categoria, string> = {
+  mercearia: "Mercearia",
+  bebidas: "Bebidas",
+  laticinios: "Laticínios",
+  hortifruti: "Hortifrúti",
+  higiene: "Higiene",
+  limpeza: "Limpeza",
+  outros: "Outros",
+};
+
+export type Unidade = "un" | "kg" | "l" | "cx";
+
 export type Produto = {
   id: number;
   nome: string;
   codigo_barras: string;
   preco: string;
+  custo?: string; // só o dono e o estoquista recebem
   estoque: number;
+  estoque_minimo: number;
   ativo: boolean;
   restrito: boolean;
+  categoria: Categoria;
+  unidade: Unidade;
+  descricao: string;
+  validade: string | null;
+};
+
+export type Movimentacao = {
+  id: number;
+  produto_nome: string;
+  tipo: "entrada" | "saida";
+  quantidade: number;
+  motivo: string;
+  usuario_nome: string;
+  criado_em: string;
 };
 
 export type Pagamento = "dinheiro" | "cartao" | "pix";
@@ -53,6 +90,18 @@ export type Resumo = {
   ticket_medio: string;
   por_pagamento: { pagamento: Pagamento; vendas: number; total: string }[];
   mais_vendidos: { nome: string; quantidade: number }[];
+  // Os campos abaixo vieram depois: relatórios antigos não têm, por isso o "?".
+  lucro?: string;
+  margem?: number;
+  por_dia?: { dia: string; vendas: number; total: string }[];
+  movimento?: { entradas: number; saidas: number };
+};
+
+export type Painel = Resumo & {
+  ontem: string;
+  situacao: { ok: number; acabando: number; sem: number };
+  repor: { nome: string; estoque: number; estoque_minimo: number }[];
+  vencendo: { nome: string; validade: string; vencido: boolean }[];
 };
 
 export const NOME_PAGAMENTO: Record<Pagamento, string> = {
