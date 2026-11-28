@@ -1,0 +1,12 @@
+.pagina { width: 100%; max-width: 1376px; margin: 0 auto; padding: 28px 32px 40px; display: flex; flex-direction: column; gap: 20px; }
+.pagina-topo { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 16px; }
+.pagina h1 { margin: 0; font-size: 26px; font-weight: 600; }
+.acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.filtros { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--linha); }
+.filtros [role="group"] { display: flex; flex-wrap: wrap; gap: 24px; }
+.filtros button { min-height: 44px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--fraco); cursor: pointer; }
+.filtros button[aria-pressed="true"] { border-bottom-color: var(--tinta); color: var(--tinta); font-weight: 600; }
+.filtros label { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--fraco); margin-bottom: 6px; }
+.painel-form { max-width: 520px; padding: 18px; border: 1px solid var(--linha); background: var(--fundo); display: flex; flex-direction: column; gap: 14px; }
+.painel-form h2 { margin: 0; font-size: 18px; }
+.painel-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--fraco); }

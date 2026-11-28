@@ -9,6 +9,7 @@ export function Login() {
   const [senha, setSenha] = useState("");
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [verSenha, setVerSenha] = useState(false);
 
   if (usuario) return <Navigate to={INICIO[usuario.papel]} replace />;
 
@@ -30,9 +31,15 @@ export function Login() {
     <main className="login">
       <form onSubmit={enviar}>
         <div className="login-topo">
-          <span className="marca">Balcão</span>
-          <span className="mono fraco">mercadinho</span>
+          <img src="/favicon.svg" alt="" width={40} height={40} />
+          <div>
+            <span className="marca">Balcão</span>
+            <p className="fraco pequeno">Gestão para mercadinhos de bairro</p>
+          </div>
         </div>
+        <p className="fraco pequeno">
+          Loja: <span className="forte">Mercado Boa Vista</span>
+        </p>
         <label>
           E-mail
           <input
@@ -45,19 +52,35 @@ export function Login() {
         </label>
         <label>
           Senha
-          <input
-            type="password"
-            autoComplete="current-password"
-            required
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-          />
+          <span className="campo-senha">
+            <input
+              type={verSenha ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+            />
+            <button
+              type="button"
+              className="ver-senha"
+              aria-label={verSenha ? "Esconder senha" : "Mostrar senha"}
+              onClick={() => setVerSenha(!verSenha)}
+            >
+              {verSenha ? "🙈" : "👁"}
+            </button>
+          </span>
         </label>
-        {erro && <p role="alert" className="alerta">{erro}</p>}
+        {erro && (
+          <p role="alert" className="alerta">
+            {erro}
+          </p>
+        )}
         <button type="submit" className="botao" disabled={enviando}>
           {enviando ? "Entrando…" : "Entrar"}
         </button>
-        <p className="fraco pequeno">Esqueceu a senha? Fale com o dono do mercado.</p>
+        <p className="fraco pequeno">
+          Esqueceu a senha? Fale com o dono do mercado.
+        </p>
       </form>
     </main>
   );
