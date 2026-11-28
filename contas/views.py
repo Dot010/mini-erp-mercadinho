@@ -1,7 +1,6 @@
 import hmac
 import os
 
-from django.contrib.auth import authenticate
 from django.http import Http404, JsonResponse
 from django.views.decorators.http import require_GET
 from drf_spectacular.utils import extend_schema, inline_serializer
@@ -11,7 +10,9 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .autenticacao import token_expirou
 from .demo import SENHA_DEMO, resetar
+from .seguranca import LoginRecusado, entrar
 from .serializers import LoginSerializer, UsuarioSerializer
 
 
@@ -29,19 +30,22 @@ class LoginView(APIView):
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        dados = serializer.validated_data
 
-        usuario = authenticate(
-            request,
-            email=serializer.validated_data["email"],
-            password=serializer.validated_data["password"],
-        )
-        if usuario is None:
+        try:
+            usuario = entrar(request, dados["email"], dados["password"], dados.get("captcha", ""))
+        except LoginRecusado as recusa:
             return Response(
-                {"detail": "E-mail ou senha inválidos."},
-                status=status.HTTP_401_UNAUTHORIZED,
+                {"detail": recusa.mensagem, "captcha": recusa.captcha}, status=recusa.status
             )
 
-        token, _ = Token.objects.get_or_create(user=usuario)
+        # Reaproveita o token do turno; se já expirou, troca por um novo.
+        token = Token.objects.filter(user=usuario).first()
+        if token and token_expirou(token):
+            token.delete()
+            token = None
+        if token is None:
+            token = Token.objects.create(user=usuario)
         return Response({"token": token.key, "usuario": UsuarioSerializer(usuario).data})
 
 

@@ -14,11 +14,13 @@ export function guardarToken(token: string | null) {
 export class ErroApi extends Error {
   status: number;
   espera: number;
+  corpo: unknown;
 
-  constructor(status: number, mensagem: string, espera = 0) {
+  constructor(status: number, mensagem: string, espera = 0, corpo: unknown = null) {
     super(mensagem);
     this.status = status;
     this.espera = espera;
+    this.corpo = corpo;
   }
 }
 
@@ -55,7 +57,7 @@ export async function api<T>(
 
   if (!resposta.ok) {
     const espera = Number(resposta.headers.get("Retry-After") ?? 0);
-    throw new ErroApi(resposta.status, mensagemDoErro(resposta.status, corpo), espera);
+    throw new ErroApi(resposta.status, mensagemDoErro(resposta.status, corpo), espera, corpo);
   }
   return corpo as T;
 }

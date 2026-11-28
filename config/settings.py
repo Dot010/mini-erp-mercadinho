@@ -55,7 +55,7 @@ AUTH_USER_MODEL = "contas.Usuario"
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",
+        "contas.autenticacao.TokenQueExpira",
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": ["rest_framework.permissions.IsAuthenticated"],
@@ -170,3 +170,10 @@ SPECTACULAR_SETTINGS = {
     "VERSION": "1.2.0",
     "SERVE_INCLUDE_SCHEMA": False,
 }
+
+# Segurança do login
+TOKEN_EXPIRA_HORAS = int(os.getenv("TOKEN_EXPIRA_HORAS", "8"))  # um turno
+BLOQUEIO_DEPOIS_DE = int(os.getenv("BLOQUEIO_DEPOIS_DE", "5"))  # 0 desliga (na demo)
+BLOQUEIO_MINUTOS = 15
+CAPTCHA_DEPOIS_DE = 3
+TURNSTILE_SECRET = os.getenv("TURNSTILE_SECRET", "")  # vazio = sem "você é um robô?"

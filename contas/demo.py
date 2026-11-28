@@ -85,6 +85,8 @@ def resetar(senha):
     for usuario in Usuario.objects.filter(email__in=[email for email, _, _ in EQUIPE]):
         usuario.set_password(senha)
         usuario.is_active = True
+        usuario.tentativas_erradas = 0
+        usuario.bloqueado_ate = None
         usuario.save()
 
     popular(senha)
