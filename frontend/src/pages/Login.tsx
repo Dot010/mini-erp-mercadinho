@@ -1,7 +1,8 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { ErroApi } from "../api";
 import { INICIO, useAuth } from "../auth/contexto";
+import { CHAVE_TURNSTILE, Captcha } from "../components/Captcha";
 
 // Só na demo online (VITE_DEMO=true na Vercel): entrar com um clique.
 // A senha já é pública no README, então não há segredo aqui.
@@ -23,6 +24,11 @@ export function Login() {
   const [enviando, setEnviando] = useState(false);
   const [verSenha, setVerSenha] = useState(false);
   const [espera, setEspera] = useState(0);
+  const [precisaCaptcha, setPrecisaCaptcha] = useState(false);
+  const [captcha, setCaptcha] = useState("");
+  // Cada resposta do Turnstile vale uma vez: trocar a "key" desenha um desafio novo.
+  const [rodadaCaptcha, setRodadaCaptcha] = useState(0);
+  const guardarCaptcha = useCallback((token: string) => setCaptcha(token), []);
 
   useEffect(() => {
     if (espera <= 0) return;
@@ -41,9 +47,14 @@ export function Login() {
     setErro("");
     setEnviando(true);
     try {
-      const quem = await entrar(emailUsado, senhaUsada);
+      const quem = await entrar(emailUsado, senhaUsada, captcha);
       navegar(INICIO[quem.papel], { replace: true });
     } catch (e) {
+      if (e instanceof ErroApi && CHAVE_TURNSTILE && pedeCaptcha(e.corpo)) {
+        setPrecisaCaptcha(true);
+        setCaptcha("");
+        setRodadaCaptcha((rodada) => rodada + 1);
+      }
       if (e instanceof ErroApi && e.status === 429 && e.espera > 0) {
         setEspera(e.espera);
       } else {
@@ -107,7 +118,12 @@ export function Login() {
             {erro}
           </p>
         )}
-        <button type="submit" className="botao" disabled={enviando || espera > 0}>
+        {precisaCaptcha && <Captcha key={rodadaCaptcha} aoResolver={guardarCaptcha} />}
+        <button
+          type="submit"
+          className="botao"
+          disabled={enviando || espera > 0 || (precisaCaptcha && !captcha)}
+        >
           {enviando ? "Entrando…" : "Entrar"}
         </button>
         <p className="fraco pequeno">
@@ -134,4 +150,8 @@ export function Login() {
       </form>
     </main>
   );
+}
+
+function pedeCaptcha(corpo: unknown) {
+  return typeof corpo === "object" && corpo !== null && "captcha" in corpo && corpo.captcha === true;
 }

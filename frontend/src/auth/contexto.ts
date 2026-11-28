@@ -4,7 +4,7 @@ import type { Papel, Usuario } from "../tipos";
 type Auth = {
   usuario: Usuario | null;
   carregando: boolean;
-  entrar: (email: string, senha: string) => Promise<Usuario>;
+  entrar: (email: string, senha: string, captcha?: string) => Promise<Usuario>;
   sair: () => void;
 };
 

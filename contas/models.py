@@ -37,6 +37,9 @@ class Usuario(AbstractUser):
     username = None
     email = models.EmailField("e-mail", unique=True)
     papel = models.CharField(max_length=12, choices=Papel.choices, default=Papel.CAIXA)
+    # Segurança do login: senhas erradas seguidas e até quando a conta fica travada.
+    tentativas_erradas = models.PositiveSmallIntegerField(default=0, editable=False)
+    bloqueado_ate = models.DateTimeField("bloqueado até", null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["first_name"]

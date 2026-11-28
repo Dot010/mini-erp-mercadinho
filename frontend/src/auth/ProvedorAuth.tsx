@@ -16,10 +16,10 @@ export function ProvedorAuth({ children }: { children: ReactNode }) {
       .finally(() => setCarregando(false));
   }, []);
 
-  async function entrar(email: string, senha: string) {
+  async function entrar(email: string, senha: string, captcha = "") {
     const resposta = await api<{ token: string; usuario: Usuario }>("/login/", {
       metodo: "POST",
-      corpo: { email, password: senha },
+      corpo: { email, password: senha, captcha },
     });
     guardarToken(resposta.token);
     setUsuario(resposta.usuario);
