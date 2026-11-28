@@ -9,16 +9,28 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from contas.permissoes import SoDono
+from vendas.models import Venda
 
 from .calculos import resumo
 from .models import Relatorio
 from .serializers import RelatorioSerializer
 from .tasks import gerar_relatorio
 
+PERIGOSOS = ("=", "+", "-", "@", "\t", "\r")
+
 
 def virgula(valor):
     """O Excel brasileiro lê 278,96, e não 278.96."""
     return valor.replace(".", ",")
+
+
+def celula(texto):
+    """Texto que começa com = + - @ vira fórmula no Excel. O ' na frente impede."""
+    if texto.startswith(PERIGOSOS):
+        return "'" + texto
+    return texto
+
+
 class PainelView(APIView):
     permission_classes = [SoDono]
 
@@ -40,8 +52,6 @@ class RelatorioViewSet(
     def perform_create(self, serializer):
         relatorio = serializer.save(pedido_por=self.request.user)
         transaction.on_commit(lambda: gerar_relatorio.delay(relatorio.id))
-
-
 
     @action(detail=True, url_path="csv", url_name="csv")
     def baixar_csv(self, request, pk=None):
@@ -66,9 +76,10 @@ class RelatorioViewSet(
         escritor.writerow([])
         escritor.writerow(["Produto", "Unidades"])
         for item in dados["mais_vendidos"]:
-            escritor.writerow([item["nome"], item["quantidade"]])
+            escritor.writerow([celula(item["nome"]), item["quantidade"]])
         escritor.writerow([])
         escritor.writerow(["Pagamento", "Vendas", "Total"])
         for linha in dados["por_pagamento"]:
-            escritor.writerow([linha["pagamento"], linha["vendas"], virgula(linha["total"])])
+            forma = Venda.Pagamento(linha["pagamento"]).label
+            escritor.writerow([forma, linha["vendas"], virgula(linha["total"])])
         return resposta

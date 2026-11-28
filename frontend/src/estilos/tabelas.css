@@ -1,0 +1,11 @@
+.rolagem { overflow-x: auto; }
+.tabela { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px; }
+.tabela th { padding: 8px 12px; text-align: left; font-size: 13px; font-weight: 500; color: var(--fraco); }
+.tabela th.num { text-align: right; }
+.tabela td { padding: 10px 12px; border-top: 1px solid var(--linha-clara); }
+.tabela tbody tr:last-child td { border-bottom: 1px solid var(--linha-clara); }
+.tabela .botao { min-height: 40px; }
+.remover { width: 44px; height: 44px; border: 0; background: transparent; color: var(--fraco); font-size: 20px; cursor: pointer; }
+.linha-zerada { background: var(--vermelho-fundo); }
+.selo { margin-left: 8px; font-size: 13px; font-weight: 600; color: var(--vermelho); }
+.alternar input { min-height: 0; width: 22px; height: 22px; accent-color: var(--tinta); }

@@ -1,0 +1,35 @@
+.caixa { display: flex; flex-wrap: wrap; min-height: calc(100vh - 62px); }
+.caixa-itens { flex: 999 1 600px; min-width: 0; padding: 24px 32px; display: flex; flex-direction: column; gap: 18px; }
+.caixa-pagamento {
+  flex: 1 1 360px;
+  min-width: 0;
+  padding: 24px 32px;
+  border-left: 1px solid var(--linha);
+  background: var(--fundo);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.caixa-pagamento .link { align-self: flex-start; font-size: 14px; color: var(--fraco); }
+.bipar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.bipar label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--fraco); }
+.bipar kbd { font-family: var(--mono); font-size: 12px; }
+.bipar .botao { min-height: 56px; }
+.campo-codigo { flex: 1 1 340px; }
+.campo-codigo input { min-height: 56px; border: 2px solid var(--tinta); font-family: var(--mono); font-size: 24px; letter-spacing: 0.04em; }
+.campo-qtd { flex: 0 0 96px; }
+.campo-qtd input { width: 96px; min-height: 56px; font-family: var(--mono); font-size: 22px; }
+.pagamentos { border: 0; margin: 0; padding: 0; }
+.pagamentos legend { font-size: 13px; color: var(--fraco); margin-bottom: 8px; }
+.pagamentos div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--tinta); border-radius: 3px; overflow: hidden; }
+.pagamentos button { min-height: 52px; border: 0; border-right: 1px solid var(--tinta); background: #ffffff; cursor: pointer; }
+.pagamentos button:last-child { border-right: 0; }
+.pagamentos button[aria-pressed="true"] { background: var(--tinta); color: #ffffff; font-weight: 600; }
+.ultima { margin: auto 0 0; }
+
+/* Chamados do totem, mostrados no caixa */
+.chamados { border: 2px solid var(--tinta); background: #ffffff; padding: 12px 14px; }
+.chamados h2 { margin: 0 0 8px; font-size: 14px; letter-spacing: 0.04em; text-transform: uppercase; }
+.chamados ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.chamados li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.chamados .botao { min-height: 44px; }

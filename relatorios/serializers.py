@@ -12,4 +12,6 @@ class RelatorioSerializer(serializers.ModelSerializer):
     def validate(self, attrs):
         if attrs["inicio"] > attrs["fim"]:
             raise serializers.ValidationError("A data de início precisa ser antes do fim.")
+        if (attrs["fim"] - attrs["inicio"]).days > 366:
+            raise serializers.ValidationError("O período pode ter no máximo 1 ano.")
         return attrs

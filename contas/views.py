@@ -34,3 +34,10 @@ class LoginView(APIView):
 class EuView(APIView):
     def get(self, request):
         return Response(UsuarioSerializer(request.user).data)
+
+
+class SairView(APIView):
+    def post(self, request):
+        if request.auth:
+            request.auth.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)

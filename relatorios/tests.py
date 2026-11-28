@@ -131,7 +131,6 @@ class RelatorioTest(APITestCase):
         self.assertIsNotNone(relatorio.terminado_em)
 
 
-
     def test_csv_de_relatorio_pronto(self):
         registrar_venda(self.bia, [(self.arroz, 2)], "pix")
         relatorio = Relatorio.objects.create(
@@ -145,6 +144,8 @@ class RelatorioTest(APITestCase):
         conteudo = resposta.content.decode("utf-8-sig")
         self.assertIn("Total vendido;55,80", conteudo)
         self.assertIn("Arroz 5kg;2", conteudo)
+        self.assertIn("Pix;1;55,80", conteudo)
+
 
     def test_csv_de_relatorio_pendente_da_409(self):
         relatorio = Relatorio.objects.create(
@@ -154,3 +155,28 @@ class RelatorioTest(APITestCase):
         resposta = self.client.get(reverse("relatorio-csv", args=[relatorio.id]))
 
         self.assertEqual(resposta.status_code, status.HTTP_409_CONFLICT)
+
+
+    def test_csv_nao_vira_formula_no_excel(self):
+        perigoso = Produto.objects.create(
+            nome="=1+1", codigo_barras="7890000000099", preco=Decimal("1.00")
+        )
+        registrar_movimentacao(perigoso, Movimentacao.Tipo.ENTRADA, 5, self.dono)
+        registrar_venda(self.bia, [(perigoso, 1)], "pix")
+        relatorio = Relatorio.objects.create(
+            pedido_por=self.dono, inicio=timezone.localdate(), fim=timezone.localdate()
+        )
+        gerar_relatorio(relatorio.id)
+
+        resposta = self.client.get(reverse("relatorio-csv", args=[relatorio.id]))
+
+        conteudo = resposta.content.decode("utf-8-sig")
+        self.assertIn("'=1+1;1", conteudo)
+
+
+    def test_periodo_maior_que_um_ano_da_erro(self):
+        resposta = self.client.post(
+            reverse("relatorio-list"), {"inicio": "2024-01-01", "fim": "2026-11-28"}
+        )
+
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
