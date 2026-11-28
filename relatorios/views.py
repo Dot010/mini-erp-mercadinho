@@ -9,6 +9,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from contas.permissoes import SoDono
+from vendas.models import Venda
 
 from .calculos import resumo
 from .models import Relatorio
@@ -70,5 +71,6 @@ class RelatorioViewSet(
         escritor.writerow([])
         escritor.writerow(["Pagamento", "Vendas", "Total"])
         for linha in dados["por_pagamento"]:
-            escritor.writerow([linha["pagamento"], linha["vendas"], virgula(linha["total"])])
+            forma = Venda.Pagamento(linha["pagamento"]).label
+            escritor.writerow([forma, linha["vendas"], virgula(linha["total"])])
         return resposta

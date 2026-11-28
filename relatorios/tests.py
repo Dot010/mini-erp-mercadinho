@@ -131,7 +131,6 @@ class RelatorioTest(APITestCase):
         self.assertIsNotNone(relatorio.terminado_em)
 
 
-
     def test_csv_de_relatorio_pronto(self):
         registrar_venda(self.bia, [(self.arroz, 2)], "pix")
         relatorio = Relatorio.objects.create(
@@ -145,7 +144,9 @@ class RelatorioTest(APITestCase):
         conteudo = resposta.content.decode("utf-8-sig")
         self.assertIn("Total vendido;55,80", conteudo)
         self.assertIn("Arroz 5kg;2", conteudo)
+        self.assertIn("Pix;1;55,80", conteudo)
 
+        
     def test_csv_de_relatorio_pendente_da_409(self):
         relatorio = Relatorio.objects.create(
             pedido_por=self.dono, inicio=timezone.localdate(), fim=timezone.localdate()

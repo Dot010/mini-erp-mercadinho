@@ -98,7 +98,7 @@ def conferir_totem(operador, itens, chamado):
     if not any(produto.restrito for produto, _ in itens):
         return
     if chamado is None:
-        raise ValidationError("Tem produtos para maiores de 18 anos: Chame um atendente.")
+        raise ValidationError("Tem produtos para maiores de 18 anos. Chame um atendente.")
 
 
     chamado = Chamado.objects.select_for_update().get(pk=chamado.pk)
