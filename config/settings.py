@@ -73,7 +73,11 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
 CORS_ALLOWED_ORIGINS = os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+
+CORS_EXPOSE_HEADERS = ["Retry-After"]
+
 ROOT_URLCONF = "config.urls"
 
 TEMPLATES = [

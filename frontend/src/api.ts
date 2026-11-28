@@ -13,10 +13,12 @@ export function guardarToken(token: string | null) {
 
 export class ErroApi extends Error {
   status: number;
+  espera: number;
 
-  constructor(status: number, mensagem: string) {
+  constructor(status: number, mensagem: string, espera = 0) {
     super(mensagem);
     this.status = status;
+    this.espera = espera;
   }
 }
 
@@ -45,11 +47,16 @@ export async function api<T>(
   });
 
   const corpo = resposta.status === 204 ? null : await resposta.json().catch(() => null);
-    if (resposta.status === 401 && caminho !== "/login/") {
+
+  if (resposta.status === 401 && caminho !== "/login/") {
     guardarToken(null);
     window.location.assign("/login");
   }
-  if (!resposta.ok) throw new ErroApi(resposta.status, mensagemDoErro(resposta.status, corpo));
+
+  if (!resposta.ok) {
+    const espera = Number(resposta.headers.get("Retry-After") ?? 0);
+    throw new ErroApi(resposta.status, mensagemDoErro(resposta.status, corpo), espera);
+  }
   return corpo as T;
 }
 

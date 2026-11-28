@@ -1,5 +1,6 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Navigate, useNavigate } from "react-router";
+import { ErroApi } from "../api";
 import { INICIO, useAuth } from "../auth/contexto";
 
 export function Login() {
@@ -10,6 +11,13 @@ export function Login() {
   const [erro, setErro] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [verSenha, setVerSenha] = useState(false);
+  const [espera, setEspera] = useState(0);
+
+  useEffect(() => {
+    if (espera <= 0) return;
+    const relogio = setTimeout(() => setEspera(espera - 1), 1000);
+    return () => clearTimeout(relogio);
+  }, [espera]);
 
   if (usuario) return <Navigate to={INICIO[usuario.papel]} replace />;
 
@@ -21,7 +29,11 @@ export function Login() {
       const quem = await entrar(email, senha);
       navegar(INICIO[quem.papel], { replace: true });
     } catch (e) {
-      setErro(e instanceof Error ? e.message : "Não deu para entrar.");
+      if (e instanceof ErroApi && e.status === 429 && e.espera > 0) {
+        setEspera(e.espera);
+      } else {
+        setErro(e instanceof Error ? e.message : "Não deu para entrar.");
+      }
     } finally {
       setEnviando(false);
     }
@@ -70,12 +82,17 @@ export function Login() {
             </button>
           </span>
         </label>
+        {espera > 0 && (
+          <p role="alert" className="alerta">
+            Muitas tentativas. Tente de novo em {espera} s.
+          </p>
+        )}
         {erro && (
           <p role="alert" className="alerta">
             {erro}
           </p>
         )}
-        <button type="submit" className="botao" disabled={enviando}>
+        <button type="submit" className="botao" disabled={enviando || espera > 0}>
           {enviando ? "Entrando…" : "Entrar"}
         </button>
         <p className="fraco pequeno">
