@@ -1,0 +1,41 @@
+name: Migrar o banco da demo
+
+# Roda o migrate no banco da demo (Neon) sozinho, logo depois do merge na main,
+# sempre que o merge trouxer migrations novas. Assim ninguém precisa abrir um
+# terminal com o DATABASE_URL da produção.
+#
+# Precisa de um secret no GitHub: Settings → Secrets and variables → Actions →
+# New repository secret → DEMO_DATABASE_URL (o endereço do Neon SEM pooling).
+on:
+  push:
+    branches: [main]
+    paths:
+      - "*/migrations/**"
+  workflow_dispatch: # botão "Run workflow" para rodar na mão
+
+# Dois merges seguidos não rodam o migrate ao mesmo tempo.
+concurrency: migrar-demo
+
+jobs:
+  migrar:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+      SECRET_KEY: chave-falsa-so-para-o-migrate-0123456789-abcdefghijklmnop
+      DEBUG: "False"
+      ALLOWED_HOSTS: localhost
+
+    steps:
+      - name: Confere se o secret existe
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Crie o secret DEMO_DATABASE_URL no GitHub."
+            exit 1
+          fi
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.15"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - run: python manage.py migrate --noinput

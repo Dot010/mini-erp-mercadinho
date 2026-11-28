@@ -1,6 +1,6 @@
 # Mini ERP do Mercadinho
 
-[![CI](https://github.com/Dot010/mini-erp-mercadinho/actions/workflows/ci.yml/badge.svg)](https://github.com/Dot010/mini-erp-mercadinho/actions/workflows/ci.yml)
+[![CI](https://github.com/Dot010/mini-erp-mercadinho/actions/workflows/ci.yml/badge.svg)](https://github.com/Dot010/mini-erp-mercadinho/actions/workflows/ci.yml) · 🇺🇸 [Read in English](README.en.md)
 
 Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no caixa, totem de autoatendimento, painel do dono e relatórios por período.
 
@@ -13,7 +13,7 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 | Estoquista | `carlos@mercadinho.com` | `mercadinho-demo` |
 | Totem | `totem@mercadinho.com` | `mercadinho-demo` |
 
-> A demo roda no plano gratuito da Vercel, com PostgreSQL no Neon. Para caber nele, os relatórios são gerados na própria requisição (`CELERY_TASK_ALWAYS_EAGER`); em produção, eles iriam para um worker do Celery separado. Os dados da demo voltam ao começo todo dia às 6h (horário de Brasília), então pode testar à vontade.
+> A demo roda no plano gratuito da Vercel, com PostgreSQL no Neon. Para caber nele, os relatórios são gerados na própria requisição (`CELERY_TASK_ALWAYS_EAGER`); em produção, eles iriam para um worker do Celery separado. Os dados da demo voltam ao começo todo dia às 6h (horário de Brasília), com 30 dias de vendas de exemplo para o painel e os relatórios. Pode testar à vontade.
 
 **Dicas para testar:**
 - No totem, passe a cerveja (`7890000000006`) para ver a conferência de maiores de 18. Depois, entre como Caixa em outra aba para liberar.
@@ -45,6 +45,7 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 - **Sessão:** o Sair apaga o token no servidor, e o front volta sozinho para o login quando a API responde 401.
 - **CSV seguro:** células que começam com `=`, `+`, `-` ou `@` ganham um `'` na frente, para o Excel não executar fórmulas (CSV injection).
 - **Demo que se limpa sozinha:** um Cron Job da Vercel chama `/api/demo/resetar/` uma vez por dia. A rota só existe com o `CRON_SECRET` configurado e confere o segredo com `hmac.compare_digest`.
+- **As decisões estão escritas** como [ADRs](docs/adr/README.md): o contexto, o que foi decidido e o preço de cada escolha.
 - **Configuração no ambiente:** o mesmo código roda no PC, no CI e na Vercel; só mudam as variáveis de ambiente (banco, `DEBUG`, chave secreta).
 
 ## Primeira vez (instalação)
@@ -87,13 +88,15 @@ A cada push na `main` e em todo pull request, o GitHub Actions roda o Ruff, os t
 **Documentação da API:** `/api/docs/` (Swagger). **Saúde:** `/api/health/` responde se a API e o banco estão no ar.
 
 ## Deploy
-O `vercel.json` publica os dois lados num projeto só: `/api`, `/admin` e `/static` vão para o Django, e o resto vai para o React. Variáveis no painel da Vercel: `SECRET_KEY`, `DEBUG=False`, `CELERY_TASK_ALWAYS_EAGER=True`, `CSRF_TRUSTED_ORIGINS`, a `DATABASE_URL` criada pela integração com o Neon, `VITE_DEMO=true` (botões de entrar com um clique) e `CRON_SECRET` (reset diário da demo).
+O `vercel.json` publica os dois lados num projeto só: `/api`, `/admin` e `/static` vão para o Django, e o resto vai para o React. Variáveis no painel da Vercel: `SECRET_KEY`, `DEBUG=False`, `CELERY_TASK_ALWAYS_EAGER=True`, `CSRF_TRUSTED_ORIGINS`, a `DATABASE_URL` criada pela integração com o Neon, `VITE_DEMO=true` (botões de entrar com um clique), `CRON_SECRET` (reset diário da demo) e `BLOQUEIO_DEPOIS_DE=0` (sem bloqueio de conta na demo pública). Opcionais: `SENTRY_DSN` (avisos de erro), `TURNSTILE_SECRET` e `VITE_TURNSTILE_SITEKEY` ("você é um robô?").
 
-As migrations rodam do computador, apontando para o banco de produção, com `DEBUG=False` e `PERMITIR_DEMO=True` só naquele terminal:
+Depois de cada merge que traz migrations, o workflow **Migrar o banco da demo** roda o `migrate` sozinho. Ele precisa do secret `DEMO_DATABASE_URL` no GitHub (o endereço do Neon sem pooling).
+
+Na primeira vez, o banco da demo é populado do computador, apontando para o banco de produção, com `DEBUG=False` e `PERMITIR_DEMO=True` só naquele terminal (depois, o reset diário cuida disso):
 
 ```
 python manage.py migrate
-python manage.py popular_demo --senha mercadinho-demo
+python manage.py popular_demo --senha mercadinho-demo --historico
 ```
 
 ## Etapas
@@ -111,3 +114,6 @@ python manage.py popular_demo --senha mercadinho-demo
 - [ ] 9. CPF na nota
 - [ ] 10. Produtos por peso (balança)
 - [ ] 11. Assistente com IA (LangChain)
+
+## Licença
+[MIT](LICENSE) · Mudanças de cada versão no [CHANGELOG](CHANGELOG.md).

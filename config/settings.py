@@ -177,3 +177,15 @@ BLOQUEIO_DEPOIS_DE = int(os.getenv("BLOQUEIO_DEPOIS_DE", "5"))  # 0 desliga (na 
 BLOQUEIO_MINUTOS = 15
 CAPTCHA_DEPOIS_DE = 3
 TURNSTILE_SECRET = os.getenv("TURNSTILE_SECRET", "")  # vazio = sem "você é um robô?"
+
+# Sentry: avisa por e-mail quando der erro 500 em produção, com o passo a passo do erro.
+# Desligado até existir a variável SENTRY_DSN (conta grátis em sentry.io).
+if os.getenv("SENTRY_DSN"):
+    import sentry_sdk
+
+    sentry_sdk.init(
+        dsn=os.getenv("SENTRY_DSN"),
+        environment=os.getenv("VERCEL_ENV", "local"),
+        # Por padrão, o Sentry 3 não manda dados pessoais (e-mail, IP) dos usuários.
+        traces_sample_rate=0.0,  # só erros, sem medir desempenho (cabe no plano grátis)
+    )

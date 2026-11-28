@@ -1,0 +1,30 @@
+# Changelog
+
+As mudanças de cada versão. Formato inspirado no [Keep a Changelog](https://keepachangelog.com/pt-BR/), com versões no padrão [SemVer](https://semver.org/lang/pt-BR/).
+
+## [Não lançado]
+
+### Adicionado
+- Testes no front (Vitest + Testing Library) e teste de ponta a ponta (Playwright) no CI.
+- Documentação da API em `/api/docs/` e saúde em `/api/health/`.
+- Login blindado: token que expira em 8 horas, bloqueio de conta depois de 5 erros, "você é um robô?" opcional (Turnstile).
+- O sistema inteiro no Docker (`docker compose --profile completo`).
+- Demo com 30 dias de vendas de exemplo.
+- `migrate` automático do banco da demo depois de cada merge com migrations.
+- Sentry opcional, ADRs, licença MIT e README em inglês.
+
+### Corrigido
+- Totem: "1 item" no singular, destaque do produto que saiu do carrinho e chamado que sobrava.
+- Nome acessível do campo de senha.
+- Painel legível no celular.
+
+## [1.1.0] - 2026-11-28
+### Segurança
+- CSV protegido contra fórmulas; limite de pedidos na API toda e contagem regressiva no login; Sair apaga o token; volta ao login no 401; período máximo de 1 ano nos relatórios.
+### Demo
+- Botões "entrar como" e reset diário da demo.
+### Qualidade
+- Ruff no CI e hook `useCarrinho`.
+
+## [1.0.0]
+- Primeira versão completa: papéis, estoque com histórico, vendas, API, caixa, totem com conferência +18, painel, relatórios com Celery, CI e deploy na Vercel.

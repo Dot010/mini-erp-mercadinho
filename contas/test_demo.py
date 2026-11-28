@@ -6,8 +6,9 @@ from unittest import mock
 from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 
-from contas.demo import PRODUTOS, SENHA_DEMO, popular
+from contas.demo import PRODUTOS, SENHA_DEMO, criar_historico, popular
 from contas.models import Usuario
 from estoque.models import Produto
 from vendas.models import Venda
@@ -44,7 +45,7 @@ class ResetarDemoTest(TestCase):
     def test_segredo_certo_volta_a_demo_ao_comeco(self):
         bia = Usuario.objects.get(email="bia@mercadinho.com")
         cafe = Produto.objects.get(codigo_barras="7890000000004")
-        registrar_venda(bia, [(cafe, 2)], "pix")
+        baguncada = registrar_venda(bia, [(cafe, 2)], "pix")
         Produto.objects.create(nome="Bagunça", codigo_barras="123", preco=Decimal("1.00"))
         bia.set_password("outra-senha")
         bia.save()
@@ -53,7 +54,8 @@ class ResetarDemoTest(TestCase):
             resposta = self.chamar(f"Bearer {SEGREDO}")
 
         self.assertEqual(resposta.status_code, 200)
-        self.assertFalse(Venda.objects.exists())
+        self.assertFalse(Venda.objects.filter(pk=baguncada.pk).exists())
+        self.assertFalse(Venda.objects.filter(criada_em__date=timezone.localdate()).exists())
         self.assertFalse(Produto.objects.filter(nome="Bagunça").exists())
         self.assertEqual(Produto.objects.count(), len(PRODUTOS))
         self.assertEqual(Produto.objects.get(codigo_barras="7890000000004").estoque, 24)
@@ -81,3 +83,28 @@ class PopularDemoTest(TestCase):
         self.assertEqual(Produto.objects.count(), len(PRODUTOS))
         dono = Usuario.objects.get(email="dono@mercadinho.com")
         self.assertFalse(dono.is_superuser)  # na demo, o dono não é admin
+
+
+class HistoricoTest(TestCase):
+    def setUp(self):
+        popular(SENHA_DEMO)
+        criar_historico(dias=30)
+
+    def test_tem_vendas_nos_ultimos_30_dias_e_nenhuma_hoje(self):
+        datas = Venda.objects.values_list("criada_em", flat=True)
+        dias = {timezone.localtime(data).date() for data in datas}
+
+        self.assertGreaterEqual(len(dias), 28)
+        self.assertNotIn(timezone.localdate(), dias)
+
+    def test_o_estoque_final_continua_o_da_lista(self):
+        for _, codigo, _, quantidade, _ in PRODUTOS:
+            self.assertEqual(Produto.objects.get(codigo_barras=codigo).estoque, quantidade)
+
+    def test_sai_sempre_igual(self):
+        primeira = list(Venda.objects.order_by("criada_em").values_list("total", flat=True))
+        Venda.objects.all().delete()
+        criar_historico(dias=30)
+        segunda = list(Venda.objects.order_by("criada_em").values_list("total", flat=True))
+
+        self.assertEqual(primeira, segunda)
