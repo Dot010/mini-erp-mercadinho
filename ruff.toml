@@ -1,0 +1,9 @@
+# Ruff: o "lint" do Python, igual ao oxlint do front.
+# Roda no CI em todo PR. No seu PC: ruff check .  (e ruff check . --fix para arrumar sozinho)
+line-length = 100
+extend-exclude = ["*/migrations/*"]
+
+[lint]
+# E e F: erros de verdade (nome não definido, import sem uso...)
+# I: imports em ordem   B: armadilhas comuns   UP: sintaxe moderna   DJ: boas práticas do Django
+select = ["E", "F", "I", "B", "UP", "DJ"]

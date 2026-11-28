@@ -14,7 +14,6 @@ from vendas.services import cancelar_venda, registrar_venda
 from .models import Relatorio
 from .tasks import gerar_relatorio
 
-
 SENHA = "Senha-forte-123"
 
 

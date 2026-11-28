@@ -1,10 +1,16 @@
+import hmac
+import os
+
 from django.contrib.auth import authenticate
+from django.http import Http404, JsonResponse
+from django.views.decorators.http import require_GET
 from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from .demo import SENHA_DEMO, resetar
 from .serializers import LoginSerializer, UsuarioSerializer
 
 
@@ -41,3 +47,25 @@ class SairView(APIView):
         if request.auth:
             request.auth.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@require_GET
+def resetar_demo(request):
+    """Chamada pela Vercel uma vez por dia (Cron Job) para limpar a demo.
+
+    É uma view comum do Django, sem DRF: quem chama é a Vercel, não um usuário
+    com token. A prova de que é a Vercel é o segredo no cabeçalho.
+    """
+    segredo = os.getenv("CRON_SECRET")
+    if not segredo:
+        # Sem segredo configurado (no seu PC, por exemplo), a rota "não existe".
+        raise Http404
+
+    esperado = f"Bearer {segredo}"
+    recebido = request.headers.get("Authorization", "")
+    # compare_digest compara sem "vazar" pelo tempo quantas letras acertou.
+    if not hmac.compare_digest(recebido.encode(), esperado.encode()):
+        return JsonResponse({"detail": "Não autorizado."}, status=401)
+
+    resetar(SENHA_DEMO)
+    return JsonResponse({"ok": True})

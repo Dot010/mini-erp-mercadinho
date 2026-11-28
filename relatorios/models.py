@@ -2,7 +2,6 @@ from django.conf import settings
 from django.db import models
 
 
-
 class Relatorio(models.Model):
     class Status(models.TextChoices):
         PENDENTE  = "pendente", "Pendente"

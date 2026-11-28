@@ -1,6 +1,7 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 
+
 class UsuarioManager(BaseUserManager):
     use_in_migrations = True 
 

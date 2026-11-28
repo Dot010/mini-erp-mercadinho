@@ -3,6 +3,17 @@ import { Navigate, useNavigate } from "react-router";
 import { ErroApi } from "../api";
 import { INICIO, useAuth } from "../auth/contexto";
 
+// Só na demo online (VITE_DEMO=true na Vercel): entrar com um clique.
+// A senha já é pública no README, então não há segredo aqui.
+const DEMO = import.meta.env.VITE_DEMO === "true";
+const SENHA_DEMO = "mercadinho-demo";
+const CONTAS_DEMO = [
+  { papel: "Dono", email: "dono@mercadinho.com" },
+  { papel: "Caixa", email: "bia@mercadinho.com" },
+  { papel: "Estoquista", email: "carlos@mercadinho.com" },
+  { papel: "Totem", email: "totem@mercadinho.com" },
+];
+
 export function Login() {
   const { usuario, entrar } = useAuth();
   const navegar = useNavigate();
@@ -23,10 +34,14 @@ export function Login() {
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
+    await entrarCom(email, senha);
+  }
+
+  async function entrarCom(emailUsado: string, senhaUsada: string) {
     setErro("");
     setEnviando(true);
     try {
-      const quem = await entrar(email, senha);
+      const quem = await entrar(emailUsado, senhaUsada);
       navegar(INICIO[quem.papel], { replace: true });
     } catch (e) {
       if (e instanceof ErroApi && e.status === 429 && e.espera > 0) {
@@ -98,6 +113,24 @@ export function Login() {
         <p className="fraco pequeno">
           Esqueceu a senha? Fale com o dono do mercado.
         </p>
+        {DEMO && (
+          <div className="demo-contas">
+            <p className="fraco pequeno">Demonstração: entre com um clique como</p>
+            <div>
+              {CONTAS_DEMO.map((conta) => (
+                <button
+                  key={conta.email}
+                  type="button"
+                  className="botao claro"
+                  disabled={enviando || espera > 0}
+                  onClick={() => entrarCom(conta.email, SENHA_DEMO)}
+                >
+                  {conta.papel}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </form>
     </main>
   );

@@ -42,7 +42,11 @@ def resumo(inicio, fim):
         "vendas": vendas,
         "ticket_medio": dinheiro(total / vendas if vendas else ZERO),
         "por_pagamento": [
-            {"pagamento": linha["pagamento"], "vendas": linha["vendas"], "total": dinheiro(linha["total"])}
+            {
+                "pagamento": linha["pagamento"],
+                "vendas": linha["vendas"],
+                "total": dinheiro(linha["total"]),
+            }
             for linha in por_pagamento
         ],
         "mais_vendidos": list(mais_vendidos),

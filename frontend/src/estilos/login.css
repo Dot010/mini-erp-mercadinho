@@ -14,3 +14,6 @@
 .campo-senha { display: flex; align-items: center; border: 1px solid var(--borda); border-radius: 3px; background: #ffffff; }
 .campo-senha input { flex: 1; border: 0; }
 .ver-senha { width: 48px; min-height: 46px; border: 0; background: transparent; cursor: pointer; font-size: 18px; }
+.demo-contas { display: flex; flex-direction: column; gap: 8px; border-top: 1px dashed var(--borda); padding-top: 16px; }
+.demo-contas p { margin: 0; }
+.demo-contas div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
