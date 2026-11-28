@@ -61,6 +61,7 @@ class Chamado(models.Model):
         ABERTO = "aberto", "Aberto"
         LIBERADO = "liberado", "Liberado"
         USADO = "usado", "Usado"
+        CANCELADO = "cancelado", "Cancelado"
 
     totem = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -69,7 +70,7 @@ class Chamado(models.Model):
     )
     motivo = models.CharField(max_length=200)
     status = models.CharField(
-        max_length=8,
+        max_length=10,
         choices=Status.choices,
         default=Status.ABERTO,
     )

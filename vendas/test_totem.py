@@ -135,3 +135,42 @@ class TotemAPITest(APITestCase):
         self.assertNotEqual(novo, antigo)
         resposta = self.vender("7890000000007", chamado=antigo)
         self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_totem_cancela_o_proprio_chamado_aberto(self):
+        self.client.force_authenticate(self.totem)
+        chamado = self.client.post(
+            reverse("chamado-list"), {"motivo": "Cerveja lata"}, format="json"
+        ).data
+
+        resposta = self.client.post(reverse("chamado-cancelar", args=[chamado["id"]]))
+
+        self.assertEqual(resposta.status_code, status.HTTP_200_OK)
+        self.assertEqual(resposta.data["status"], "cancelado")
+
+    def test_chamado_liberado_nao_pode_ser_cancelado(self):
+        chamado = Chamado.objects.create(
+            totem=self.totem, motivo="Cerveja", status=Chamado.Status.LIBERADO
+        )
+        self.client.force_authenticate(self.totem)
+
+        resposta = self.client.post(reverse("chamado-cancelar", args=[chamado.id]))
+
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+
+    def test_caixa_nao_cancela_chamado(self):
+        chamado = Chamado.objects.create(totem=self.totem, motivo="Cerveja")
+        self.client.force_authenticate(self.bia)
+
+        resposta = self.client.post(reverse("chamado-cancelar", args=[chamado.id]))
+
+        self.assertEqual(resposta.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_cancelado_nao_aparece_para_o_caixa(self):
+        chamado = Chamado.objects.create(totem=self.totem, motivo="Cerveja")
+        self.client.force_authenticate(self.totem)
+        self.client.post(reverse("chamado-cancelar", args=[chamado.id]))
+        self.client.force_authenticate(self.bia)
+
+        resposta = self.client.get(reverse("chamado-list"))
+
+        self.assertEqual(resposta.data, [])
