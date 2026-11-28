@@ -1,7 +1,9 @@
 import os
 from decimal import Decimal
+from io import StringIO
 from unittest import mock
 
+from django.core.management import CommandError, call_command
 from django.test import TestCase
 from django.urls import reverse
 
@@ -63,3 +65,19 @@ class ResetarDemoTest(TestCase):
             resposta = self.client.post(self.url, HTTP_AUTHORIZATION=f"Bearer {SEGREDO}")
 
         self.assertEqual(resposta.status_code, 405)
+
+
+class PopularDemoTest(TestCase):
+    def test_em_producao_nao_roda_sem_permissao(self):
+        with mock.patch.dict(os.environ, {"PERMITIR_DEMO": ""}):
+            with self.assertRaises(CommandError):
+                call_command("popular_demo", "--senha", SENHA_DEMO, stdout=StringIO())
+
+    def test_cria_a_equipe_e_os_produtos(self):
+        with mock.patch.dict(os.environ, {"PERMITIR_DEMO": "True"}):
+            call_command("popular_demo", "--senha", SENHA_DEMO, stdout=StringIO())
+
+        self.assertEqual(Usuario.objects.count(), 4)
+        self.assertEqual(Produto.objects.count(), len(PRODUTOS))
+        dono = Usuario.objects.get(email="dono@mercadinho.com")
+        self.assertFalse(dono.is_superuser)  # na demo, o dono não é admin

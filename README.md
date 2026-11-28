@@ -76,9 +76,12 @@ Depois, abra http://localhost:5173.
 > O `--pool=solo` é necessário no Windows. Nos terminais 1 e 2, o `(.venv)` precisa estar ativo.
 
 ## Testes
-`python manage.py test` roda os 81 testes do back-end. Eles não precisam do Redis ligado: a fila é substituída por um mock.
+- **Back-end:** `python manage.py test` roda os 91 testes (cobertura de ~98%). Eles não precisam do Redis ligado: a fila é substituída por um mock.
+- **Front-end:** `cd frontend` e `npm test` roda os testes do carrinho, do dinheiro, do `useCarrinho` e do login (Vitest + Testing Library).
 
-A cada push na `main` e em todo pull request, o GitHub Actions roda o Ruff (lint do Python), os testes com um PostgreSQL de verdade, confere se não falta nenhuma migration e faz o lint e o build do front-end.
+A cada push na `main` e em todo pull request, o GitHub Actions roda o Ruff, os testes com um PostgreSQL de verdade e a cobertura (mínimo de 90%), confere se não falta nenhuma migration, faz o `check --deploy` do Django e roda o lint, os testes e o build do front-end. O Dependabot abre PRs semanais com as atualizações das bibliotecas.
+
+**Documentação da API:** `/api/docs/` (Swagger). **Saúde:** `/api/health/` responde se a API e o banco estão no ar.
 
 ## Deploy
 O `vercel.json` publica os dois lados num projeto só: `/api`, `/admin` e `/static` vão para o Django, e o resto vai para o React. Variáveis no painel da Vercel: `SECRET_KEY`, `DEBUG=False`, `CELERY_TASK_ALWAYS_EAGER=True`, `CSRF_TRUSTED_ORIGINS`, a `DATABASE_URL` criada pela integração com o Neon, `VITE_DEMO=true` (botões de entrar com um clique) e `CRON_SECRET` (reset diário da demo).

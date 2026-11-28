@@ -26,6 +26,8 @@ class VendaViewSet(
     permission_classes = [PodeVender]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # só o gerador da documentação
+            return Venda.objects.none()
         vendas = Venda.objects.select_related("operador").prefetch_related(
             "itens__produto"
         )
@@ -71,6 +73,8 @@ class ChamadoViewSet(
         return[PodeVender()]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):  # só o gerador da documentação
+            return Chamado.objects.none()
         chamados = Chamado.objects.select_related("totem", "liberado_por")
         if self.request.user.papel == Usuario.Papel.TOTEM:
             return chamados.filter(totem=self.request.user)
