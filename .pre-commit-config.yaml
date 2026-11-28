@@ -1,0 +1,8 @@
+# pre-commit: roda o Ruff sozinho antes de cada commit, no seu PC.
+# Para ligar (uma vez): pip install pre-commit  e  pre-commit install
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]

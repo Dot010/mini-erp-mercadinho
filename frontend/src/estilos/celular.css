@@ -3,3 +3,11 @@
   .caixa-pagamento { border-left: 0; border-top: 1px solid var(--linha); }
   .etiqueta-valor { font-size: 44px; }
 }
+/* Painel no celular: nome e número na primeira linha, a barra embaixo, inteira. */
+@media (max-width: 640px) {
+  .barras li { grid-template-columns: 1fr auto; row-gap: 4px; }
+  .barras li > :first-child { grid-column: 1; grid-row: 1; }
+  .barras li > :last-child { grid-column: 2; grid-row: 1; }
+  .barras-trilho { grid-column: 1 / -1; grid-row: 2; }
+  .painel-cartoes .etiqueta-valor { font-size: 34px; }
+}
