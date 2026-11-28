@@ -9,11 +9,54 @@ services:
       - "5433:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${SQL_USER}"]
+      interval: 3s
+      retries: 20
 
   redis:
-      image: redis:7
-      ports:
-        - "6379:6379"
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  # O sistema inteiro em containers: docker compose --profile completo up -d --build
+  # Depois abra http://localhost:8080. No dia a dia, sem o --profile, sobem só o banco e o Redis.
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    profiles: [completo]
+    env_file: .env
+    environment: &dentro-do-docker
+      SQL_HOST: db
+      SQL_PORT: "5432"
+      CELERY_BROKER_URL: redis://redis:6379/0
+      ALLOWED_HOSTS: localhost,127.0.0.1,api
+    depends_on: &espera-o-banco
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  worker:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    profiles: [completo]
+    env_file: .env
+    environment: *dentro-do-docker
+    command: celery -A config worker -l info
+    depends_on: *espera-o-banco
+
+  web:
+    build:
+      # O contexto é a raiz para o nginx.conf (em docker/) e o código do front caberem.
+      context: .
+      dockerfile: docker/web.Dockerfile
+    profiles: [completo]
+    ports:
+      - "8080:80"
+    depends_on: [api]
 
 volumes:
   pgdata:

@@ -1,0 +1,11 @@
+# Arquivos que não entram na imagem da API (o Docker lê este arquivo por ter o nome do Dockerfile).
+.git
+.venv
+.env
+__pycache__
+*.pyc
+db.sqlite3
+.coverage
+staticfiles
+frontend
+rascunho_venda.py

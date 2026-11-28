@@ -75,8 +75,11 @@ Depois, abra http://localhost:5173.
 
 > O `--pool=solo` é necessário no Windows. Nos terminais 1 e 2, o `(.venv)` precisa estar ativo.
 
+**Tudo no Docker, sem instalar Python nem Node:** `docker compose --profile completo up -d --build` e abra http://localhost:8080 (API, worker do Celery, tela com nginx, banco e Redis). Na primeira vez, crie os usuários com `docker compose exec api python manage.py popular_demo --senha <uma-senha>`.
+
 ## Testes
 - **Back-end:** `python manage.py test` roda os 91 testes (cobertura de ~98%). Eles não precisam do Redis ligado: a fila é substituída por um mock.
+- **Ponta a ponta:** `cd frontend` e `npm run e2e` (Playwright) liga a API e a tela, faz uma venda como Caixa e confere no painel do Dono. Precisa do `popular_demo` com a senha `mercadinho-demo` e roda no CI com um Chrome de verdade.
 - **Front-end:** `cd frontend` e `npm test` roda os testes do carrinho, do dinheiro, do `useCarrinho` e do login (Vitest + Testing Library).
 
 A cada push na `main` e em todo pull request, o GitHub Actions roda o Ruff, os testes com um PostgreSQL de verdade e a cobertura (mínimo de 90%), confere se não falta nenhuma migration, faz o `check --deploy` do Django e roda o lint, os testes e o build do front-end. O Dependabot abre PRs semanais com as atualizações das bibliotecas.
