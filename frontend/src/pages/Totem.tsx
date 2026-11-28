@@ -72,6 +72,7 @@ export function Totem() {
     }
     campo.current?.focus();
   }
+
   useEffect(() => {
     if (chamado?.status !== "aberto") return;
     const relogio = setInterval(() => {
@@ -94,11 +95,13 @@ export function Totem() {
   }, [pago]);
 
   useEffect(() => {
+    // Atalho do funcionário para sair do totem: Ctrl + Alt + Shift + Q.
     function atalho(evento: KeyboardEvent) {
       if (
         evento.ctrlKey &&
+        evento.altKey &&
         evento.shiftKey &&
-        evento.key.toLowerCase() === "e"
+        evento.code === "KeyQ"
       ) {
         evento.preventDefault();
         sair();
@@ -107,6 +110,7 @@ export function Totem() {
     window.addEventListener("keydown", atalho);
     return () => window.removeEventListener("keydown", atalho);
   }, [sair]);
+
   const precisaConferir = itens.some((item) => item.produto.restrito);
   const liberado = chamado?.status === "liberado";
   const podePagar = itens.length > 0 && (!precisaConferir || liberado);
@@ -147,7 +151,7 @@ export function Totem() {
     <main className="totem">
       <header className="totem-topo">
         <span className="marca">
-          Mercadinho <span className="fraco">. passe seus produtos</span>
+          Balcão <span className="fraco">· passe seus produtos</span>
         </span>
         <button
           type="button"
@@ -233,7 +237,9 @@ export function Totem() {
                     type="button"
                     className="remover"
                     aria-label={`Tirar ${item.produto.nome}`}
-                    onClick={() => mudarItens(remover(itens, item.produto.id))}
+                    onClick={() =>
+                      mudarItens(remover(itensAgora.current, item.produto.id))
+                    }
                   >
                     ×
                   </button>
