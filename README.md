@@ -4,7 +4,7 @@
 
 Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no caixa, totem de autoatendimento, painel do dono e relatórios por período.
 
-**Demo online:** https://mini-erp-lemon.vercel.app
+**Demo online:** https://mini-erp-lemon.vercel.app (no login, os botões **Dono**, **Caixa**, **Estoquista** e **Totem** entram com um clique)
 
 | Papel | E-mail | Senha |
 |---|---|---|
@@ -13,7 +13,11 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 | Estoquista | `carlos@mercadinho.com` | `mercadinho-demo` |
 | Totem | `totem@mercadinho.com` | `mercadinho-demo` |
 
-> A demo roda no plano gratuito da Vercel, com PostgreSQL no Neon. Para caber nele, os relatórios são gerados na própria requisição (`CELERY_TASK_ALWAYS_EAGER`); em produção, eles iriam para um worker do Celery separado. Dica: no totem, passe a cerveja (`7890000000006`) para ver a conferência de maiores de 18.
+> A demo roda no plano gratuito da Vercel, com PostgreSQL no Neon. Para caber nele, os relatórios são gerados na própria requisição (`CELERY_TASK_ALWAYS_EAGER`); em produção, eles iriam para um worker do Celery separado. Os dados da demo voltam ao começo todo dia às 6h (horário de Brasília), então pode testar à vontade.
+
+**Dicas para testar:**
+- No totem, passe a cerveja (`7890000000006`) para ver a conferência de maiores de 18. Depois, entre como Caixa em outra aba para liberar.
+- Para sair do totem: **Ctrl + Alt + Shift + Q** (não tem botão de sair, de propósito: quem usa é o cliente).
 
 ## O que o sistema faz
 
@@ -37,7 +41,10 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 - **Relatórios fora da requisição:** o pedido é salvo como pendente e o Celery calcula em segundo plano. A task recebe só o id e entra na fila com `transaction.on_commit`, para o worker nunca procurar um relatório que ainda não foi salvo.
 - **Venda de produto +18 no totem:** a compra só é finalizada depois que um caixa ou o dono libera; a liberação vale para uma compra só.
 - **CSV para o Excel brasileiro:** separador `;`, vírgula decimal e BOM UTF-8.
-- **Login protegido:** o endpoint de login limita a 5 tentativas por minuto (429).
+- **Login protegido:** 5 tentativas por minuto no login e limite de pedidos na API toda (429); a tela mostra a contagem regressiva lendo o cabeçalho `Retry-After`.
+- **Sessão:** o Sair apaga o token no servidor, e o front volta sozinho para o login quando a API responde 401.
+- **CSV seguro:** células que começam com `=`, `+`, `-` ou `@` ganham um `'` na frente, para o Excel não executar fórmulas (CSV injection).
+- **Demo que se limpa sozinha:** um Cron Job da Vercel chama `/api/demo/resetar/` uma vez por dia. A rota só existe com o `CRON_SECRET` configurado e confere o segredo com `hmac.compare_digest`.
 - **Configuração no ambiente:** o mesmo código roda no PC, no CI e na Vercel; só mudam as variáveis de ambiente (banco, `DEBUG`, chave secreta).
 
 ## Primeira vez (instalação)
@@ -69,12 +76,12 @@ Depois, abra http://localhost:5173.
 > O `--pool=solo` é necessário no Windows. Nos terminais 1 e 2, o `(.venv)` precisa estar ativo.
 
 ## Testes
-`python manage.py test` roda os 74 testes do back-end. Eles não precisam do Redis ligado: a fila é substituída por um mock.
+`python manage.py test` roda os 81 testes do back-end. Eles não precisam do Redis ligado: a fila é substituída por um mock.
 
-A cada push na `main` e em todo pull request, o GitHub Actions roda os testes com um PostgreSQL de verdade, confere se não falta nenhuma migration e faz o lint e o build do front-end.
+A cada push na `main` e em todo pull request, o GitHub Actions roda o Ruff (lint do Python), os testes com um PostgreSQL de verdade, confere se não falta nenhuma migration e faz o lint e o build do front-end.
 
 ## Deploy
-O `vercel.json` publica os dois lados num projeto só: `/api`, `/admin` e `/static` vão para o Django, e o resto vai para o React. Variáveis no painel da Vercel: `SECRET_KEY`, `DEBUG=False`, `CELERY_TASK_ALWAYS_EAGER=True`, `CSRF_TRUSTED_ORIGINS` e a `DATABASE_URL` criada pela integração com o Neon.
+O `vercel.json` publica os dois lados num projeto só: `/api`, `/admin` e `/static` vão para o Django, e o resto vai para o React. Variáveis no painel da Vercel: `SECRET_KEY`, `DEBUG=False`, `CELERY_TASK_ALWAYS_EAGER=True`, `CSRF_TRUSTED_ORIGINS`, a `DATABASE_URL` criada pela integração com o Neon, `VITE_DEMO=true` (botões de entrar com um clique) e `CRON_SECRET` (reset diário da demo).
 
 As migrations rodam do computador, apontando para o banco de produção, com `DEBUG=False` e `PERMITIR_DEMO=True` só naquele terminal:
 
@@ -94,6 +101,7 @@ python manage.py popular_demo --senha mercadinho-demo
 - [x] 7. Painel do dono e relatórios por período com Celery, Redis e CSV
 - [x] 8. Testes automatizados no CI e documentação
 - [x] Deploy da demo na Vercel
+- [x] v1.1: segurança (CSV, limites, sessão), login novo, hook `useCarrinho`, Ruff no CI, reset diário da demo
 - [ ] 9. CPF na nota
 - [ ] 10. Produtos por peso (balança)
 - [ ] 11. Assistente com IA (LangChain)
