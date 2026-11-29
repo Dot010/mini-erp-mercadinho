@@ -11,3 +11,14 @@
 .barras-cheia { display: block; height: 100%; background: var(--etiqueta); }
 .etiqueta-rodape { font-size: 14px; font-weight: 600; }
 .painel-cartoes a.etiqueta-rodape { color: var(--tinta); }
+
+/* Pergunte ao Balcão (IA) */
+.assistente { border: 2px solid var(--tinta); padding: 18px; display: flex; flex-direction: column; gap: 10px; background: #ffffff; }
+.assistente h2 { margin: 0; font-size: 18px; }
+.assistente form { display: flex; gap: 8px; }
+.assistente input { flex: 1; min-width: 0; min-height: 48px; font-size: 16px; }
+.assistente .exemplos { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.assistente .exemplos .link { font-size: 14px; color: var(--fraco); }
+.assistente-resposta { background: var(--fundo); border-left: 4px solid var(--etiqueta); padding: 10px 14px; }
+.assistente-resposta p { margin: 0; }
+.assistente p { margin: 0; }

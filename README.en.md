@@ -24,8 +24,10 @@ Python, Django, Django REST Framework, PostgreSQL, Celery + Redis · React, Type
 - **Payments as a state machine:** Pix and card charges start *pending* and only become a sale when *approved*; approval is idempotent, the Pix QR follows the Central Bank BR Code (CRC16), and the provider sits behind a Strategy interface (simulated for now).
 - **Sold by weight:** 3-decimal quantities, scale labels (EAN-13 starting with 2, weight inside, check digit verified) and the same half-up rounding on server and client.
 - **Store credit ("fiado") with no stored balance:** the debt is always purchases minus payments, computed with subqueries (a JOIN + Sum would multiply rows); the credit limit is checked with the customer row locked.
+- **Real Pix via Mercado Pago (optional):** idempotency key, HMAC-signed webhook, and the status is always re-checked against the provider's API instead of trusting the webhook body.
+- **AI assistant (optional):** tool calling with read-only functions only; the kiosk re-validates every suggested product against the database; daily and per-minute limits keep the cost in check.
 - **Money in integer cents on the front end** (no `0.1 + 0.2` surprises).
-- **Testing pyramid:** 212 Django tests (~97% coverage), Vitest + Testing Library on the front end, and one Playwright end-to-end test of the main flow. CI also runs Ruff, `check --deploy`, migrations check, and builds the Docker images.
+- **Testing pyramid:** 244 Django tests (~97% coverage), Vitest + Testing Library on the front end, and one Playwright end-to-end test of the main flow. CI also runs Ruff, `check --deploy`, migrations check, and builds the Docker images.
 - **Decisions are written down** as [ADRs](docs/adr/README.md).
 
 ## Run it

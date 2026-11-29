@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "compras",
     "pagamentos",
     "fiado",
+    "assistente",
 ]
 
 AUTH_USER_MODEL = "contas.Usuario"
@@ -70,6 +71,7 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "login": "5/min",
         "pin": "5/min",
+        "ia": "10/min",
         "user": "300/min",
         "anon": "30/min",
     },
@@ -190,8 +192,18 @@ TURNSTILE_SECRET = os.getenv("TURNSTILE_SECRET", "")  # vazio = sem "você é um
 # Na demo pública: as contas de exemplo não podem ter senha, PIN, papel ou status trocados.
 PROTEGER_DEMO = os.getenv("PROTEGER_DEMO", "False") == "True"
 
-# Quem cobra o Pix e o cartão. Hoje só existe o "simulado" (padrão Strategy).
+# Quem cobra o Pix: "simulado" (padrão) ou "mercadopago" (padrão Strategy).
 PAGAMENTO_PROVEDOR = os.getenv("PAGAMENTO_PROVEDOR", "simulado")
+MERCADOPAGO_ACCESS_TOKEN = os.getenv("MERCADOPAGO_ACCESS_TOKEN", "")
+MERCADOPAGO_WEBHOOK_SECRET = os.getenv("MERCADOPAGO_WEBHOOK_SECRET", "")
+# O endereço do webhook: https://SEU-SITE/api/pagamentos/webhook/mercadopago/
+MERCADOPAGO_URL_AVISO = os.getenv("MERCADOPAGO_URL_AVISO", "")
+MERCADOPAGO_EMAIL_PAGADOR = os.getenv("MERCADOPAGO_EMAIL_PAGADOR", "comprador@exemplo.com")
+
+# Assistente com IA: desligado sem a chave. O limite por dia segura o custo.
+ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
+IA_MODELO = os.getenv("IA_MODELO", "claude-haiku-5-5")
+IA_LIMITE_DIA = int(os.getenv("IA_LIMITE_DIA", "200"))
 
 # Sentry: avisa por e-mail quando der erro 500 em produção, com o passo a passo do erro.
 # Desligado até existir a variável SENTRY_DSN (conta grátis em sentry.io).

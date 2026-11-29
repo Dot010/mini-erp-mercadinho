@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { api } from "../api";
 import { paraCentavos, reais } from "../dinheiro";
+import { Assistente } from "../components/Assistente";
 import { Rosca } from "../components/Rosca";
 import { COR_PAGAMENTO, comparacao, dataBR } from "../graficos";
 import { textoQuantidade } from "../quantidade";
@@ -82,6 +83,8 @@ export function Painel() {
           <Link className="etiqueta-rodape" to="/fiado">ver a caderneta</Link>
         </section>
       </div>
+
+      <Assistente />
 
       <div className="graficos">
         <section>

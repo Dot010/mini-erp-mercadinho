@@ -17,7 +17,7 @@ from vendas.services import (
 )
 
 from .models import Pagamento
-from .provedores import provedor
+from .provedores import provedor, provedor_de
 
 VALIDADE = {
     Pagamento.Forma.PIX: timedelta(minutes=5),  # o QR some se ninguém pagar
@@ -54,8 +54,8 @@ def iniciar_pagamento(
         if desconto > subtotal * DESCONTO_MAXIMO:
             raise ValidationError("O desconto pode ser de no máximo 30% da compra.")
 
-    quem = provedor()
-    pagamento = Pagamento(
+    quem = provedor(forma)
+    pagamento = Pagamento.objects.create(
         operador=operador,
         forma=forma,
         valor=subtotal - desconto,
@@ -70,10 +70,27 @@ def iniciar_pagamento(
         provedor=quem.nome,
         expira_em=timezone.now() + VALIDADE[forma],
     )
+    # Salva antes de cobrar: o provedor recebe o número (pk) como referência.
+    # Se a cobrança falhar, o atomic desfaz este save também.
     cobranca = quem.criar_cobranca(pagamento)
     pagamento.id_externo = cobranca["id_externo"]
     pagamento.qr_code = cobranca["qr_code"]
-    pagamento.save()
+    pagamento.save(update_fields=["id_externo", "qr_code"])
+    return pagamento
+
+
+def sincronizar(pagamento):
+    """Pergunta ao provedor de verdade se já pagou (para quando o aviso atrasar).
+
+    Nunca confiamos no corpo do webhook: o status sempre vem da API do provedor.
+    """
+    if pagamento.provedor == "simulado" or pagamento.status != Pagamento.Status.PENDENTE:
+        return pagamento
+    status = provedor_de(pagamento).consultar(pagamento)
+    if status == Pagamento.Status.APROVADO:
+        return aprovar(pagamento)
+    if status in (Pagamento.Status.RECUSADO, Pagamento.Status.CANCELADO):
+        return recusar(pagamento, "O banco recusou o Pix.")
     return pagamento
 
 

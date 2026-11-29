@@ -10,3 +10,5 @@ Um ADR (Architecture Decision Record) guarda **uma decisão importante**: o cont
 | [0004](0004-dinheiro-em-centavos.md) | No front, dinheiro em centavos inteiros |
 | [0005](0005-vercel-services.md) | Front e API no mesmo domínio com Vercel Services |
 | [0006](0006-demo-publica.md) | Uma demo pública com senha conhecida |
+| [0007](0007-pagamento-confirmado-na-fonte.md) | O pagamento só vale quando o banco confirma |
+| [0008](0008-ia-so-com-ferramentas-de-leitura.md) | A IA só lê, e só pelas ferramentas que escolhemos |
