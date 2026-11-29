@@ -66,6 +66,7 @@ REST_FRAMEWORK = {
     ],
     "DEFAULT_THROTTLE_RATES": {
         "login": "5/min",
+        "pin": "5/min",
         "user": "300/min",
         "anon": "30/min",
     },

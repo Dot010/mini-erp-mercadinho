@@ -8,6 +8,7 @@ from contas.models import Usuario
 from estoque.models import Movimentacao, Produto
 from estoque.services import registrar_movimentacao
 from vendas.models import Venda
+from vendas.services import abrir_turno
 
 SENHA = "Senha-forte-123"
 
@@ -27,6 +28,9 @@ class VendaAPITest(APITestCase):
         self.arroz = self.produto("Arroz 5kg", "7890000000001", "27.90", estoque=10)
         self.feijao = self.produto("Feijão 1kg", "7890000000002", "8.49", estoque=2)
         self.vendas = reverse("venda-list")
+        # O caixa só vende com o turno aberto.
+        for caixa in (self.bia, self.carla):
+            abrir_turno(caixa, Decimal("100.00"))
         self.client.force_authenticate(self.bia)
 
     def produto(self, nome, codigo, preco, estoque):

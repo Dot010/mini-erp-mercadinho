@@ -5,6 +5,8 @@ As mudanças de cada versão. Formato inspirado no [Keep a Changelog](https://ke
 ## [Não lançado]
 
 ### Adicionado
+- Estoque completo: custo, categoria, unidade, descrição, validade e estoque mínimo; lucro e margem nos relatórios; gráficos de rosca e colunas; detalhe do produto e etiqueta de gôndola.
+- Caixa de verdade: turno com fundo de troco, sangria e fechamento com conferência; troco; desconto com PIN do dono (máx. 30%); busca pelo nome; tela travada com PIN.
 - Testes no front (Vitest + Testing Library) e teste de ponta a ponta (Playwright) no CI.
 - Documentação da API em `/api/docs/` e saúde em `/api/health/`.
 - Login blindado: token que expira em 8 horas, bloqueio de conta depois de 5 erros, "você é um robô?" opcional (Turnstile).

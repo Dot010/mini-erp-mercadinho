@@ -1,3 +1,4 @@
+from django.contrib.auth.hashers import check_password, make_password
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
 
@@ -40,6 +41,9 @@ class Usuario(AbstractUser):
     # Segurança do login: senhas erradas seguidas e até quando a conta fica travada.
     tentativas_erradas = models.PositiveSmallIntegerField(default=0, editable=False)
     bloqueado_ate = models.DateTimeField("bloqueado até", null=True, blank=True)
+    # PIN de 4 a 6 números: destravar a tela do caixa e (do dono) autorizar desconto.
+    # Guardado com hash, igual à senha.
+    pin = models.CharField(max_length=128, blank=True, editable=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["first_name"]
@@ -48,3 +52,9 @@ class Usuario(AbstractUser):
 
     def __str__(self):
         return f"{self.first_name} ({self.get_papel_display()})"
+
+    def definir_pin(self, pin):
+        self.pin = make_password(pin)
+
+    def confere_pin(self, pin):
+        return bool(self.pin) and check_password(pin, self.pin)

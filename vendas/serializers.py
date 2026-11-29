@@ -1,8 +1,11 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from estoque.models import Produto
 
-from .models import Chamado, ItemVenda, Venda
+from .models import Chamado, ItemVenda, Sangria, Turno, Venda
+from .services import dinheiro_na_gaveta
 
 
 class ItemEntradaSerializer(serializers.Serializer):
@@ -17,6 +20,15 @@ class NovaVendaSerializer(serializers.Serializer):
     itens = ItemEntradaSerializer(many=True, allow_empty=False)
     chamado = serializers.PrimaryKeyRelatedField(
         queryset=Chamado.objects.all(), required=False, allow_null=True
+    )
+    desconto = serializers.DecimalField(
+        max_digits=10, decimal_places=2, min_value=Decimal("0.00"), required=False,
+        default=Decimal("0.00"),
+    )
+    pin_dono = serializers.CharField(required=False, allow_blank=True, write_only=True)
+    recebido = serializers.DecimalField(
+        max_digits=10, decimal_places=2, min_value=Decimal("0.00"), required=False,
+        allow_null=True,
     )
 
 
@@ -33,9 +45,48 @@ class VendaSerializer(serializers.ModelSerializer):
     operador = serializers.CharField(source="operador.first_name")
     itens = ItemVendaSerializer(many=True)
 
+    troco = serializers.SerializerMethodField()
+
     class Meta:
         model = Venda
-        fields = ["id", "operador", "pagamento", "status", "total", "criada_em", "itens"]
+        fields = [
+            "id", "operador", "pagamento", "status", "total", "desconto", "recebido", "troco",
+            "criada_em", "itens",
+        ]
+
+    def get_troco(self, venda) -> str | None:
+        if venda.recebido is None:
+            return None
+        return str(venda.recebido - venda.total)
+
+
+class SangriaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Sangria
+        fields = ["id", "valor", "motivo", "criada_em"]
+        read_only_fields = ["criada_em"]
+
+
+class TurnoSerializer(serializers.ModelSerializer):
+    sangrias = SangriaSerializer(many=True, read_only=True)
+    na_gaveta = serializers.SerializerMethodField()
+    vendas = serializers.IntegerField(source="vendas.count", read_only=True)
+    diferenca = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
+
+    class Meta:
+        model = Turno
+        fields = [
+            "id", "fundo", "aberto_em", "fechado_em", "vendas", "sangrias", "na_gaveta",
+            "esperado", "contado", "diferenca",
+        ]
+        read_only_fields = ["aberto_em", "fechado_em", "esperado", "contado"]
+
+    def get_na_gaveta(self, turno) -> str | None:
+        return None if turno.fechado_em else str(dinheiro_na_gaveta(turno))
+
+
+class ContagemSerializer(serializers.Serializer):
+    contado = serializers.DecimalField(max_digits=10, decimal_places=2, min_value=Decimal("0"))
 
 class ChamadoSerializer(serializers.ModelSerializer):
     totem = serializers.CharField(source="totem.first_name", read_only=True)

@@ -7,6 +7,59 @@ from django.db import models
 from estoque.models import Produto
 
 
+class Turno(models.Model):
+    """Um turno do caixa: abre com o fundo de troco e fecha com a conferência do dinheiro."""
+
+    caixa = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="turnos"
+    )
+    fundo = models.DecimalField(
+        "fundo de troco", max_digits=10, decimal_places=2,
+        validators=[MinValueValidator(Decimal("0.00"))],
+    )
+    aberto_em = models.DateTimeField(auto_now_add=True)
+    fechado_em = models.DateTimeField(null=True, blank=True)
+    esperado = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    contado = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+
+    class Meta:
+        ordering = ["-aberto_em"]
+        constraints = [
+            # No máximo um turno aberto por pessoa: o banco garante.
+            models.UniqueConstraint(
+                fields=["caixa"],
+                condition=models.Q(fechado_em__isnull=True),
+                name="um_turno_aberto_por_caixa",
+            )
+        ]
+
+    def __str__(self):
+        return f"Turno #{self.pk} de {self.caixa}"
+
+    @property
+    def diferenca(self):
+        if self.contado is None or self.esperado is None:
+            return None
+        return self.contado - self.esperado
+
+
+class Sangria(models.Model):
+    """Dinheiro tirado da gaveta no meio do turno (ex.: levar ao cofre)."""
+
+    turno = models.ForeignKey(Turno, on_delete=models.PROTECT, related_name="sangrias")
+    valor = models.DecimalField(
+        max_digits=10, decimal_places=2, validators=[MinValueValidator(Decimal("0.01"))]
+    )
+    motivo = models.CharField(max_length=120, blank=True)
+    criada_em = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["criada_em"]
+
+    def __str__(self):
+        return f"Sangria de R$ {self.valor} no turno #{self.turno_id}"
+
+
 class Venda(models.Model):
     class Pagamento(models.TextChoices):
         DINHEIRO = "dinheiro", "Dinheiro"
@@ -28,6 +81,21 @@ class Venda(models.Model):
         max_digits=10, decimal_places=2, default=Decimal("0.00"), editable=False
     )
     criada_em = models.DateTimeField(auto_now_add=True)
+    turno = models.ForeignKey(
+        Turno, on_delete=models.PROTECT, null=True, blank=True, related_name="vendas"
+    )
+    desconto = models.DecimalField(
+        max_digits=10, decimal_places=2, default=Decimal("0.00")
+    )
+    desconto_autorizado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="descontos_autorizados",
+    )
+    # No dinheiro: quanto o cliente entregou. O troco é recebido - total.
+    recebido = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 
     class Meta:
         ordering = ["-criada_em"]

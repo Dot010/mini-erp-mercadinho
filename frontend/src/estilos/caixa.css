@@ -33,3 +33,22 @@
 .chamados ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px; }
 .chamados li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .chamados .botao { min-height: 44px; }
+/* Turno, troco, busca por nome e tela travada */
+.abrir-caixa { max-width: 460px; display: flex; flex-direction: column; gap: 14px; }
+.abrir-caixa h1 { margin: 0; font-size: 26px; }
+.abrir-caixa label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--fraco); }
+.abrir-caixa input { min-height: 56px; font-family: var(--mono); font-size: 24px; }
+.faixa-turno { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 10px 14px; border: 1px solid var(--linha); background: var(--fundo); font-size: 14px; }
+.faixa-form { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.faixa-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--fraco); }
+.faixa-form .alerta { flex-basis: 100%; }
+.achados { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.troco { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; }
+.troco label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--fraco); }
+.troco input { max-width: 160px; font-family: var(--mono); font-size: 20px; }
+.troco p { margin: 0 0 12px; font-size: 18px; font-weight: 700; white-space: nowrap; }
+.bloqueio { position: fixed; inset: 0; z-index: 10; background: rgba(17, 17, 17, 0.92); display: grid; place-items: center; padding: 16px; }
+.bloqueio form { width: 100%; max-width: 360px; background: #ffffff; padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.bloqueio h1 { margin: 0; font-size: 24px; }
+.bloqueio label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--fraco); }
+.bloqueio input { min-height: 56px; font-family: var(--mono); font-size: 28px; letter-spacing: 0.4em; text-align: center; }

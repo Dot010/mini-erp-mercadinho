@@ -1,7 +1,7 @@
 from django.contrib import admin, messages
 from django.core.exceptions import PermissionDenied, ValidationError
 
-from .models import Chamado, ItemVenda, Venda
+from .models import Chamado, ItemVenda, Turno, Venda
 from .services import cancelar_venda
 
 
@@ -48,3 +48,12 @@ class ChamadoAdmin(admin.ModelAdmin):
     list_display = ["__str__", "totem", "motivo", "status", "liberado_por", "criado_em"]
     list_filter = ["status"]
     readonly_fields = ["totem", "motivo", "status", "liberado_por", "liberado_em"]
+
+@admin.register(Turno)
+class TurnoAdmin(admin.ModelAdmin):
+    list_display = ["id", "caixa", "aberto_em", "fechado_em", "fundo", "esperado", "contado"]
+    list_filter = ["caixa"]
+    readonly_fields = ["caixa", "fundo", "aberto_em", "fechado_em", "esperado", "contado"]
+
+    def has_add_permission(self, request):
+        return False  # o turno abre pela tela do caixa

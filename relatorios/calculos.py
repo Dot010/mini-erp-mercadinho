@@ -40,6 +40,8 @@ def resumo(inicio, fim):
         output_field=DecimalField(max_digits=12, decimal_places=2),
     )
     lucro = itens.aggregate(lucro=Sum(margem_do_item))["lucro"] or ZERO
+    # O desconto sai do lucro: o mercado recebeu menos pelo mesmo custo.
+    lucro -= finalizadas.aggregate(descontos=Sum("desconto"))["descontos"] or ZERO
 
     por_dia = (
         finalizadas.annotate(dia=TruncDate("criada_em"))
