@@ -21,7 +21,8 @@ export function FormProduto({ produto, aoTerminar, aoCancelar }: Props) {
   const [unidade, setUnidade] = useState<Unidade>(produto?.unidade ?? "un");
   const [descricao, setDescricao] = useState(produto?.descricao ?? "");
   const [validade, setValidade] = useState(produto?.validade ?? "");
-  const [minimo, setMinimo] = useState(produto?.estoque_minimo ?? 5);
+  const [minimo, setMinimo] = useState(String(produto?.estoque_minimo ?? 5).replace(".", ","));
+  const [balanca, setBalanca] = useState(produto?.codigo_balanca ?? "");
   const [erro, setErro] = useState("");
 
   async function enviar(evento: FormEvent) {
@@ -35,7 +36,8 @@ export function FormProduto({ produto, aoTerminar, aoCancelar }: Props) {
       unidade,
       descricao,
       validade: validade || null,
-      estoque_minimo: minimo,
+      estoque_minimo: comPonto(minimo || "0"),
+      codigo_balanca: unidade === "kg" ? balanca : "",
     };
     try {
       if (editando) {
@@ -122,18 +124,29 @@ export function FormProduto({ produto, aoTerminar, aoCancelar }: Props) {
           </select>
         </label>
       </div>
+      {unidade === "kg" && (
+        <label>
+          Código na balança <span className="fraco pequeno">(5 números, o mesmo cadastrado na balança)</span>
+          <input
+            inputMode="numeric"
+            maxLength={5}
+            placeholder="00002"
+            value={balanca}
+            onChange={(e) => setBalanca(e.target.value.replace(/\D/g, ""))}
+          />
+        </label>
+      )}
       <div className="form-linha">
         <label>
           Validade <span className="fraco pequeno">(lote mais próximo)</span>
           <input type="date" value={validade} onChange={(e) => setValidade(e.target.value)} />
         </label>
         <label>
-          Estoque mínimo
+          Estoque mínimo {unidade === "kg" && <span className="fraco pequeno">(kg)</span>}
           <input
-            type="number"
-            min={0}
+            inputMode="decimal"
             value={minimo}
-            onChange={(e) => setMinimo(Math.max(0, Number(e.target.value)))}
+            onChange={(e) => setMinimo(e.target.value.replace(/[^\d,.]/g, ""))}
           />
         </label>
       </div>

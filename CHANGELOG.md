@@ -7,6 +7,9 @@ As mudanças de cada versão. Formato inspirado no [Keep a Changelog](https://ke
 ### Adicionado
 - Pagamentos com Pix e cartão: a venda só nasce quando o pagamento é aprovado. QR Code do Pix (padrão BR Code do Banco Central) que vence em 5 minutos, maquininha simulada, recusa com "Tentar de novo" e "Pagar com Pix". Na demo, botões "Simular aprovado/recusado" fazem o papel do banco.
 - CPF na nota (opcional, com dígito verificador conferido) no caixa e no totem, e comprovante para imprimir com o CPF mascarado e o aviso "não é documento fiscal".
+- Produtos por peso: estoque e vendas em kg com gramas, leitura da etiqueta da balança (EAN-13 com o peso dentro) no caixa e no totem, código na balança no cadastro.
+- Fiado: caderneta de clientes com limite, "Fiado" no caixa, tela com quem deve e o extrato, receber pagamento (em dinheiro entra na gaveta) e "fiado a receber" no painel.
+- Demo com banana, queijo e tomate por kg e três clientes na caderneta.
 
 ## [1.5.0] - 2026-11-29
 

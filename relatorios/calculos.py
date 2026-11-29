@@ -16,6 +16,11 @@ def dinheiro(valor):
     return str((valor or ZERO).quantize(Decimal("0.01")))
 
 
+def quantidade(valor):
+    """Quantidade vira número: 12 (unidades) ou 3.75 (kg). Também cabe no JSON."""
+    valor = Decimal(valor or 0).quantize(Decimal("0.001"))
+    return int(valor) if valor == valor.to_integral_value() else float(valor)
+
 
 def resumo(inicio, fim):
     """Os números das vendas do dia `inicio` ao dia `fim` (os dois entram)."""
@@ -57,9 +62,9 @@ def resumo(inicio, fim):
 
     mais_vendidos = (
         itens
-        .values(nome=F("produto__nome"))
-        .annotate(quantidade=Sum("quantidade"))
-        .order_by("-quantidade")[:5]
+        .values(nome=F("produto__nome"), unidade=F("produto__unidade"))
+        .annotate(vendido=Sum("quantidade"))
+        .order_by("-vendido")[:5]
     )
     return {
         "inicio": inicio.isoformat(),
@@ -77,7 +82,14 @@ def resumo(inicio, fim):
             }
             for linha in por_pagamento
         ],
-        "mais_vendidos": list(mais_vendidos),
+        "mais_vendidos": [
+            {
+                "nome": linha["nome"],
+                "unidade": linha["unidade"],
+                "quantidade": quantidade(linha["vendido"]),
+            }
+            for linha in mais_vendidos
+        ],
         "por_dia": [
             {
                 "dia": linha["dia"].isoformat(),
@@ -87,8 +99,8 @@ def resumo(inicio, fim):
             for linha in por_dia
         ],
         "movimento": {
-            "entradas": movimento["entradas"] or 0,
-            "saidas": movimento["saidas"] or 0,
+            "entradas": quantidade(movimento["entradas"]),
+            "saidas": quantidade(movimento["saidas"]),
         },
     }
 
@@ -110,7 +122,12 @@ def situacao_estoque():
             sem=Count("id", filter=Q(estoque=0)),
         ),
         "repor": [
-            {"nome": p.nome, "estoque": p.estoque, "estoque_minimo": p.estoque_minimo}
+            {
+                "nome": p.nome,
+                "unidade": p.unidade,
+                "estoque": quantidade(p.estoque),
+                "estoque_minimo": quantidade(p.estoque_minimo),
+            }
             for p in repor
         ],
         "vencendo": [

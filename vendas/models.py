@@ -4,7 +4,8 @@ from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
 
-from estoque.models import Produto
+from estoque.models import QUANTIDADE, Produto
+from estoque.services import valor_do_item
 
 from .documentos import validar_cpf
 
@@ -67,6 +68,7 @@ class Venda(models.Model):
         DINHEIRO = "dinheiro", "Dinheiro"
         CARTAO = "cartao", "Cartão"
         PIX = "pix", "Pix"
+        FIADO = "fiado", "Fiado"
 
     class Status(models.TextChoices):
         FINALIZADA = "finalizada", "Finalizada"
@@ -100,6 +102,10 @@ class Venda(models.Model):
     cpf = models.CharField("CPF", max_length=11, blank=True, validators=[validar_cpf])
     # No dinheiro: quanto o cliente entregou. O troco é recebido - total.
     recebido = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    # No fiado: quem levou e vai pagar depois.
+    cliente = models.ForeignKey(
+        "fiado.Cliente", on_delete=models.PROTECT, null=True, blank=True, related_name="compras"
+    )
 
     class Meta:
         ordering = ["-criada_em"]
@@ -113,7 +119,7 @@ class ItemVenda(models.Model):
     produto = models.ForeignKey(
         Produto, on_delete=models.PROTECT, related_name="itens_vendidos"
     )
-    quantidade = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    quantidade = models.DecimalField(**QUANTIDADE, validators=[MinValueValidator(Decimal("0.001"))])
     preco_unitario = models.DecimalField("preço unitário", max_digits=10, decimal_places=2)
     # O custo do dia da venda, igual ao preço: se o custo mudar amanhã, o lucro de hoje não muda.
     custo_unitario = models.DecimalField(
@@ -125,11 +131,11 @@ class ItemVenda(models.Model):
         verbose_name_plural = "itens"
 
     def __str__(self):
-        return f"{self.quantidade}x {self.produto}"
+        return f"{self.quantidade.normalize():f}x {self.produto}"
 
     @property
     def subtotal(self):
-        return self.preco_unitario * self.quantidade
+        return valor_do_item(self.preco_unitario, self.quantidade)
 
 
 class Chamado(models.Model):

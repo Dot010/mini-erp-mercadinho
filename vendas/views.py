@@ -42,7 +42,7 @@ class VendaViewSet(
     def get_queryset(self):
         if getattr(self, "swagger_fake_view", False):  # só o gerador da documentação
             return Venda.objects.none()
-        vendas = Venda.objects.select_related("operador").prefetch_related(
+        vendas = Venda.objects.select_related("operador", "cliente").prefetch_related(
             "itens__produto"
         )
         if self.request.user.papel == Usuario.Papel.DONO:
@@ -74,6 +74,7 @@ class VendaViewSet(
             recebido=dados.get("recebido"),
             turno=turno,
             cpf=dados["cpf"],
+            cliente=dados.get("cliente"),
         )
         return Response(VendaSerializer(venda).data, status=status.HTTP_201_CREATED)
 

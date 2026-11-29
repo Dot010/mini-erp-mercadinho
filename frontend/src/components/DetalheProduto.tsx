@@ -3,6 +3,7 @@ import { api } from "../api";
 import { paraCentavos, reais } from "../dinheiro";
 import { dataBR, diasAte, margem } from "../graficos";
 import { NOME_CATEGORIA, type Movimentacao, type Produto } from "../tipos";
+import { porPeso, textoQuantidade } from "../quantidade";
 
 type Props = { produto: Produto; podeEditar: boolean; aoEditar: () => void; aoFechar: () => void };
 
@@ -50,7 +51,10 @@ export function DetalheProduto({ produto, podeEditar, aoEditar, aoFechar }: Prop
         <div>
           <dt>Estoque</dt>
           <dd className="mono">
-            {produto.estoque} {produto.unidade} (mínimo {produto.estoque_minimo})
+            {textoQuantidade(produto.estoque, produto.unidade)}
+            {porPeso(produto.unidade) ? "" : ` ${produto.unidade}`} (mínimo{" "}
+            {textoQuantidade(produto.estoque_minimo, produto.unidade)})
+            {produto.codigo_balanca && ` · balança ${produto.codigo_balanca}`}
           </dd>
         </div>
         <div>
@@ -76,7 +80,7 @@ export function DetalheProduto({ produto, podeEditar, aoEditar, aoFechar }: Prop
               </span>
               <span className={`mono ${m.tipo === "saida" ? "vermelho" : ""}`}>
                 {m.tipo === "entrada" ? "+" : "−"}
-                {m.quantidade}
+                {textoQuantidade(m.quantidade, produto.unidade)}
               </span>
             </li>
           ))}

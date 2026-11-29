@@ -12,6 +12,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from contas.permissoes import SoDono
+from fiado.services import a_receber
 from vendas.models import Venda
 
 from .calculos import resumo, situacao_estoque, total_do_dia
@@ -45,6 +46,7 @@ class PainelView(APIView):
                 **resumo(hoje, hoje),
                 "ontem": total_do_dia(hoje - timedelta(days=1)),
                 **situacao_estoque(),
+                "fiado_a_receber": str(a_receber()),
             }
         )
 
@@ -86,9 +88,10 @@ class RelatorioViewSet(
         if "lucro" in dados:  # relatórios antigos não têm o lucro
             escritor.writerow(["Lucro bruto", virgula(dados["lucro"])])
         escritor.writerow([])
-        escritor.writerow(["Produto", "Unidades"])
+        escritor.writerow(["Produto", "Quantidade", "Unidade"])
         for item in dados["mais_vendidos"]:
-            escritor.writerow([celula(item["nome"]), item["quantidade"]])
+            qtd = str(item["quantidade"]).replace(".", ",")  # 3,75 para o Excel brasileiro
+            escritor.writerow([celula(item["nome"]), qtd, item.get("unidade", "un")])
         escritor.writerow([])
         escritor.writerow(["Pagamento", "Vendas", "Total"])
         for linha in dados["por_pagamento"]:

@@ -23,9 +23,12 @@ class ProdutoViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         produtos = Produto.objects.all()
         codigo = self.request.query_params.get("codigo")
+        balanca = self.request.query_params.get("balanca")
         busca = self.request.query_params.get("busca")
         if codigo:
             produtos = produtos.filter(codigo_barras=codigo)
+        if balanca:  # o código que veio dentro da etiqueta da balança
+            produtos = produtos.filter(codigo_balanca=balanca, unidade=Produto.Unidade.KG)
         if busca:
             produtos = produtos.filter(nome__icontains=busca)
         return produtos

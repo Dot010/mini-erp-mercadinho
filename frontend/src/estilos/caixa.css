@@ -21,7 +21,7 @@
 .campo-qtd input { width: 96px; min-height: 56px; font-family: var(--mono); font-size: 22px; }
 .pagamentos { border: 0; margin: 0; padding: 0; }
 .pagamentos legend { font-size: 13px; color: var(--fraco); margin-bottom: 8px; }
-.pagamentos div { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--tinta); border-radius: 3px; overflow: hidden; }
+.pagamentos div { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--tinta); border-radius: 3px; overflow: hidden; }
 .pagamentos button { min-height: 52px; border: 0; border-right: 1px solid var(--tinta); background: #ffffff; cursor: pointer; }
 .pagamentos button:last-child { border-right: 0; }
 .pagamentos button[aria-pressed="true"] { background: var(--tinta); color: #ffffff; font-weight: 600; }
@@ -84,3 +84,10 @@
   .comprovante { position: absolute; left: 0; top: 0; width: 80mm; border: 0; padding: 0; }
   .comprovante .nao-imprime { display: none; }
 }
+
+/* Fiado: escolher o cliente */
+.escolher-cliente { display: flex; flex-direction: column; gap: 8px; }
+.escolher-cliente label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--fraco); }
+.escolher-cliente [role="group"] { display: flex; flex-direction: column; gap: 6px; }
+.escolher-cliente .botao { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 52px; text-align: left; }
+.cliente-escolhido { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 2px solid var(--tinta); background: #ffffff; }

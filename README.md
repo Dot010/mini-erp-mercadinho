@@ -20,6 +20,9 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 - No caixa, dá para digitar o nome do produto em vez do código (ex.: `caf`), e no dinheiro o troco aparece sozinho.
 - Em **Compras**, importe a nota fictícia [`docs/exemplo-nfe.xml`](docs/exemplo-nfe.xml): a prévia mostra o que entra no estoque, e um produto novo é cadastrado com preço sugerido.
 - No totem, passe a cerveja (`7890000000006`) para ver a conferência de maiores de 18. Depois, entre como Caixa em outra aba para liberar.
+- **Pix e cartão** são simulados: na janela do pagamento, "Simular aprovado" faz o papel do banco.
+- **Etiqueta da balança:** digite no caixa ou no totem `2000020003577` (357 g de queijo), `2000010012503` (1,250 kg de banana) ou `2000030008005` (800 g de tomate). O peso vem dentro do código.
+- **Fiado:** no caixa, escolha **Fiado** e a cliente **Dona Cida**. Depois, a aba **Fiado** mostra a caderneta e recebe o pagamento.
 - Para sair do totem: **Ctrl + Alt + Shift + Q** (não tem botão de sair, de propósito: quem usa é o cliente).
 
 ## O que o sistema faz
@@ -27,7 +30,7 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 | Papel | Pode fazer |
 |---|---|
 | **Dono** | tudo, mais cancelar vendas, o painel do dia, os relatórios por período e o download em CSV |
-| **Caixa** | vender, ver as próprias vendas e liberar compras de produtos +18 no totem |
+| **Caixa** | vender (inclusive fiado), receber o fiado, ver as próprias vendas e liberar compras de produtos +18 no totem |
 | **Estoquista** | cadastrar produtos e registrar entradas e saídas de estoque |
 | **Totem** | autoatendimento: o cliente passa os produtos e paga com Pix ou cartão; produtos +18 pedem liberação de um funcionário |
 
@@ -43,6 +46,8 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 - **Permissões por papel:** cada rota da API confere o papel do usuário (403 quando não pode).
 - **Relatórios fora da requisição:** o pedido é salvo como pendente e o Celery calcula em segundo plano. A task recebe só o id e entra na fila com `transaction.on_commit`, para o worker nunca procurar um relatório que ainda não foi salvo.
 - **Pix e cartão como máquina de status:** o pagamento nasce `pendente` e só vira venda quando é `aprovado` (ou morre `recusado`, `cancelado`, `expirado`). Aprovar duas vezes não vende duas vezes (idempotência), e o provedor fica atrás de uma interface (padrão Strategy): hoje o simulado, amanhã um banco de verdade, trocando só a variável `PAGAMENTO_PROVEDOR`.
+- **Produtos por peso:** quantidades com 3 casas (`0,357` kg = 357 g); produto por unidade continua só inteiro. A etiqueta da balança é um EAN-13 que começa com 2 e traz o código do produto e o peso, conferida pelo dígito verificador. Preço x peso é arredondado no centavo do mesmo jeito no servidor e na tela (contando em gramas inteiras, para fugir do `0,1 + 0,2` do JavaScript).
+- **Fiado sem saldo guardado:** o que o cliente deve é sempre "compras fiado - pagamentos", calculado por subconsultas (um JOIN com `Sum` multiplicaria as linhas). O limite é conferido com a linha do cliente travada (`select_for_update`), e o fiado recebido em dinheiro entra na conta da gaveta.
 - **CPF na nota com LGPD:** o CPF é conferido pelos dígitos verificadores e só aparece mascarado (`***.982.247-**`) na API e no comprovante.
 - **Venda de produto +18 no totem:** a compra só é finalizada depois que um caixa ou o dono libera; a liberação vale para uma compra só.
 - **CSV para o Excel brasileiro:** separador `;`, vírgula decimal e BOM UTF-8.
@@ -118,7 +123,7 @@ python manage.py popular_demo --senha mercadinho-demo --historico
 - [x] v1.1: segurança (CSV, limites, sessão), login novo, hook `useCarrinho`, Ruff no CI, reset diário da demo
 - [x] v1.5: estoque completo, NF-e, equipe, turno de caixa, testes de ponta a ponta
 - [x] v2.0 e v2.1: pagamentos (Pix e cartão simulados) e CPF na nota
-- [ ] 10. Produtos por peso (balança)
+- [x] v2.2 e v2.3: produtos por peso (etiqueta da balança) e fiado
 - [ ] 11. Assistente com IA (LangChain)
 
 ## Licença

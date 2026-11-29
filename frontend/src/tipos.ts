@@ -42,6 +42,7 @@ export type Produto = {
   unidade: Unidade;
   descricao: string;
   validade: string | null;
+  codigo_balanca: string; // só nos produtos por kg: o código que vem na etiqueta da balança
 };
 
 export type Movimentacao = {
@@ -54,10 +55,11 @@ export type Movimentacao = {
   criado_em: string;
 };
 
-export type Pagamento = "dinheiro" | "cartao" | "pix";
+export type Pagamento = "dinheiro" | "cartao" | "pix" | "fiado";
 
 export type ItemVenda = {
   produto: string;
+  unidade: Unidade;
   quantidade: number;
   preco_unitario: string;
   subtotal: string;
@@ -74,6 +76,7 @@ export type Venda = {
   troco: string | null;
   criada_em: string;
   cpf: string; // já vem mascarado: ***.982.247-**
+  cliente: string | null; // só no fiado
   itens: ItemVenda[];
 };
 
@@ -119,7 +122,7 @@ export type Resumo = {
   vendas: number;
   ticket_medio: string;
   por_pagamento: { pagamento: Pagamento; vendas: number; total: string }[];
-  mais_vendidos: { nome: string; quantidade: number }[];
+  mais_vendidos: { nome: string; quantidade: number; unidade?: Unidade }[];
   // Os campos abaixo vieram depois: relatórios antigos não têm, por isso o "?".
   lucro?: string;
   margem?: number;
@@ -130,14 +133,36 @@ export type Resumo = {
 export type Painel = Resumo & {
   ontem: string;
   situacao: { ok: number; acabando: number; sem: number };
-  repor: { nome: string; estoque: number; estoque_minimo: number }[];
+  repor: { nome: string; estoque: number; estoque_minimo: number; unidade?: Unidade }[];
   vencendo: { nome: string; validade: string; vencido: boolean }[];
+  fiado_a_receber?: string;
+};
+
+// A caderneta do fiado
+export type Cliente = {
+  id: number;
+  nome: string;
+  telefone: string;
+  limite: string;
+  ativo: boolean;
+  deve: string;
+  disponivel: string;
+  criado_em: string;
+};
+
+export type LinhaExtrato = {
+  tipo: "compra" | "pagamento";
+  id: number;
+  valor: string;
+  quando: string;
+  descricao: string;
 };
 
 export const NOME_PAGAMENTO: Record<Pagamento, string> = {
   dinheiro: "Dinheiro",
   cartao: "Cartão",
   pix: "Pix",
+  fiado: "Fiado",
 };
 
 

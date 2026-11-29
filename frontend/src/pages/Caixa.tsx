@@ -5,17 +5,21 @@ import { quantidadeDeItens, subtotal, textoItens, totalEmCentavos } from "../car
 import { Bloqueio } from "../components/Bloqueio";
 import { ChamadosTotem } from "../components/ChamadosTotem";
 import { Comprovante } from "../components/Comprovante";
+import { EscolherCliente } from "../components/EscolherCliente";
 import { PainelPagamento } from "../components/PainelPagamento";
 import { AbrirCaixa, FaixaTurno, Fechamento } from "../components/TurnoCaixa";
 import { deTexto, paraApi, paraCentavos, reais } from "../dinheiro";
 import { cpfValido, formatarCpf, soNumeros } from "../documentos";
-import type { Cobranca, Pagamento, Produto, Turno, Venda } from "../tipos";
+import { lerCodigo } from "../leitor";
+import { porPeso, quantidadeDeTexto, textoQuantidade } from "../quantidade";
+import type { Cliente, Cobranca, Pagamento, Produto, Turno, Venda } from "../tipos";
 import { useCarrinho } from "../useCarrinho";
 
 const PAGAMENTOS: { valor: Pagamento; texto: string }[] = [
   { valor: "dinheiro", texto: "Dinheiro" },
   { valor: "cartao", texto: "Cartão" },
   { valor: "pix", texto: "Pix" },
+  { valor: "fiado", texto: "Fiado" },
 ];
 
 type Desconto = { centavos: number; pin: string };
@@ -24,7 +28,7 @@ export function Caixa() {
   const { usuario } = useAuth();
   const { itens, colocar, tirar, esvaziar } = useCarrinho();
   const [codigo, setCodigo] = useState("");
-  const [quantidade, setQuantidade] = useState(1);
+  const [quantidade, setQuantidade] = useState("1"); // texto: aceita "0,350" (kg)
   const [achados, setAchados] = useState<Produto[]>([]);
   const [pagamento, setPagamento] = useState<Pagamento>("pix");
   const [recebido, setRecebido] = useState("");
@@ -35,6 +39,7 @@ export function Caixa() {
   const [cpf, setCpf] = useState<string | null>(null); // null = sem CPF na nota
   const [cobranca, setCobranca] = useState<Cobranca | null>(null);
   const [mostrarComprovante, setMostrarComprovante] = useState(false);
+  const [cliente, setCliente] = useState<Cliente | null>(null); // só no fiado
   const [enviando, setEnviando] = useState(false);
   const [turno, setTurno] = useState<Turno | null | undefined>(undefined); // undefined = carregando
   const [fechado, setFechado] = useState<Turno | null>(null);
@@ -50,10 +55,22 @@ export function Caixa() {
       .catch(() => setTurno(null));
   }, []);
 
-  function adicionar(produto: Produto) {
-    colocar(produto, quantidade);
-    setQuantidade(1);
+  // pesado = o peso que veio na etiqueta da balança (aí o campo Qtd não vale).
+  function adicionar(produto: Produto, pesado: number | null = null) {
+    const qtd = pesado ?? quantidadeDeTexto(quantidade);
+    if (qtd === null) throw new Error("Confira a quantidade: use números, como 2 ou 0,350.");
+    colocar(produto, qtd);
+    setQuantidade("1");
     setAchados([]);
+  }
+
+  function escolher(produto: Produto) {
+    try {
+      adicionar(produto);
+    } catch (e) {
+      setErro((e as Error).message);
+    }
+    campoCodigo.current?.focus();
   }
 
   async function bipar(evento: FormEvent) {
@@ -65,9 +82,9 @@ export function Caixa() {
     try {
       // Só números: é o leitor. Com letras: a Bia está procurando pelo nome.
       if (/^\d+$/.test(lido)) {
-        const lidos = await api<Produto[]>(`/produtos/?codigo=${encodeURIComponent(lido)}`);
-        if (lidos.length === 0) throw new Error(`Nenhum produto com o código ${lido}.`);
-        adicionar(lidos[0]);
+        const achado = await lerCodigo(lido);
+        if (!achado) throw new Error(`Nenhum produto com o código ${lido}.`);
+        adicionar(achado.produto, achado.quantidade);
       } else {
         const lidos = await api<Produto[]>(`/produtos/?busca=${encodeURIComponent(lido)}`);
         const aVenda = lidos.filter((p) => p.ativo).slice(0, 6);
@@ -96,6 +113,7 @@ export function Caixa() {
       ...(desconto && { desconto: paraApi(desconto.centavos), pin_dono: desconto.pin }),
       ...(forma === "dinheiro" && recebidoCentavos !== null && { recebido: paraApi(recebidoCentavos) }),
       ...(cpf && { cpf: soNumeros(cpf) }),
+      ...(forma === "fiado" && cliente && { cliente: cliente.id }),
     };
   }
 
@@ -107,6 +125,9 @@ export function Caixa() {
     setDesconto(null);
     setRecebido("");
     setCpf(null);
+    setCliente(null);
+    // Fiado é exceção: a próxima venda volta para o Pix, para ninguém vender fiado sem querer.
+    setPagamento((atual) => (atual === "fiado" ? "pix" : atual));
     api<Turno | null>("/turno/").then(setTurno).catch(() => {}); // atualiza a gaveta
     campoCodigo.current?.focus();
   }
@@ -115,7 +136,7 @@ export function Caixa() {
     setErro("");
     setEnviando(true);
     try {
-      if (forma === "dinheiro") {
+      if (forma === "dinheiro" || forma === "fiado") {
         concluir(await api<Venda>("/vendas/", { metodo: "POST", corpo: corpoDaVenda(forma) }));
       } else {
         // Pix e cartão: primeiro nasce a cobrança. A venda só vem quando o banco aprovar.
@@ -134,6 +155,12 @@ export function Caixa() {
     if (itens.length === 0 || enviando || cobranca) return;
     if (troco !== null && troco < 0) return setErro("O valor recebido é menor que o total.");
     if (cpf && !cpfValido(cpf)) return setErro("Confira o CPF: os dígitos não batem.");
+    if (pagamento === "fiado") {
+      if (!cliente) return setErro("Escolha o cliente do fiado.");
+      if (total > paraCentavos(cliente.disponivel)) {
+        return setErro(`Passa do limite: ${cliente.nome} só pode mais R$ ${reais(paraCentavos(cliente.disponivel))}.`);
+      }
+    }
     await cobrar(pagamento);
   }
 
@@ -219,10 +246,10 @@ export function Caixa() {
           <label className="campo-qtd">
             Qtd.
             <input
-              type="number"
-              min={1}
+              inputMode="decimal"
+              title="Para produto por kg: o peso, ex.: 0,350"
               value={quantidade}
-              onChange={(e) => setQuantidade(Math.max(1, Number(e.target.value)))}
+              onChange={(e) => setQuantidade(e.target.value.replace(/[^\d,.]/g, ""))}
             />
           </label>
           <button type="submit" className="botao">
@@ -234,7 +261,7 @@ export function Caixa() {
           <div className="achados" role="group" aria-label="Produtos encontrados">
             <span className="fraco pequeno">Qual deles?</span>
             {achados.map((produto) => (
-              <button key={produto.id} type="button" className="botao claro" onClick={() => adicionar(produto)}>
+              <button key={produto.id} type="button" className="botao claro" onClick={() => escolher(produto)}>
                 {produto.nome} · R$ {reais(paraCentavos(produto.preco))}
               </button>
             ))}
@@ -265,8 +292,11 @@ export function Caixa() {
                     {item.produto.nome}{" "}
                     <span className="mono fraco pequeno">{item.produto.codigo_barras}</span>
                   </td>
-                  <td className="num mono">{item.quantidade}</td>
-                  <td className="num mono">{reais(paraCentavos(item.produto.preco))}</td>
+                  <td className="num mono">{textoQuantidade(item.quantidade, item.produto.unidade)}</td>
+                  <td className="num mono">
+                    {reais(paraCentavos(item.produto.preco))}
+                    {porPeso(item.produto.unidade) && <span className="fraco">/kg</span>}
+                  </td>
                   <td className="num mono forte">{reais(subtotal(item))}</td>
                   <td>
                     <button
@@ -322,6 +352,8 @@ export function Caixa() {
             ))}
           </div>
         </fieldset>
+
+        {pagamento === "fiado" && <EscolherCliente cliente={cliente} aoEscolher={setCliente} />}
 
         {pagamento === "dinheiro" && (
           <div className="troco">

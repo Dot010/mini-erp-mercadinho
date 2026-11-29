@@ -10,3 +10,15 @@
 .painel-form { max-width: 520px; padding: 18px; border: 1px solid var(--linha); background: var(--fundo); display: flex; flex-direction: column; gap: 14px; }
 .painel-form h2 { margin: 0; font-size: 18px; }
 .painel-form label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--fraco); }
+/* Fiado: a caderneta */
+.fiado-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.fiado-topo p { margin: 0; font-size: 18px; }
+.fiado-topo input { min-width: 260px; }
+.fiado-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 20px; align-items: start; }
+.fiado-layout .tabela .link { font-size: 16px; color: var(--tinta); }
+.linha-aberta { background: var(--fundo); }
+.receber { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; }
+.receber label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--fraco); }
+.receber input, .receber select { min-height: 44px; font-size: 16px; }
+.receber input { max-width: 140px; font-family: var(--mono); }
+.verde { color: var(--verde-texto); }
