@@ -62,6 +62,15 @@ class ResetarDemoTest(TestCase):
         bia.refresh_from_db()
         self.assertTrue(bia.check_password(SENHA_DEMO))
 
+    def test_reset_tira_quem_os_visitantes_cadastraram(self):
+        Usuario.objects.create_user(email="visitante@a.com", password="x")
+
+        with mock.patch.dict(os.environ, {"CRON_SECRET": SEGREDO}):
+            self.chamar(f"Bearer {SEGREDO}")
+
+        self.assertFalse(Usuario.objects.filter(email="visitante@a.com").exists())
+        self.assertEqual(Usuario.objects.count(), 4)
+
     def test_post_nao_e_aceito(self):
         with mock.patch.dict(os.environ, {"CRON_SECRET": SEGREDO}):
             resposta = self.client.post(self.url, HTTP_AUTHORIZATION=f"Bearer {SEGREDO}")

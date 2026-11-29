@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NF-e FICTÍCIA, só para testar a importação no Balcão. Não tem valor fiscal. -->
+<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
+  <NFe>
+    <infNFe Id="NFe35261111222333000181550010000012341000012340" versao="4.00">
+      <ide>
+        <nNF>1234</nNF>
+        <dhEmi>2026-11-28T08:00:00-03:00</dhEmi>
+      </ide>
+      <emit>
+        <CNPJ>11222333000181</CNPJ>
+        <xNome>Distribuidora Exemplo Ltda</xNome>
+      </emit>
+      <det nItem="1">
+        <prod>
+          <cEAN>7890000000001</cEAN>
+          <xProd>ARROZ TIPO 1 5KG</xProd>
+          <uCom>UN</uCom>
+          <qCom>10.0000</qCom>
+          <vUnCom>21.4000000000</vUnCom>
+        </prod>
+      </det>
+      <det nItem="2">
+        <prod>
+          <cEAN>7890000000002</cEAN>
+          <xProd>FEIJAO CARIOCA 1KG</xProd>
+          <uCom>UN</uCom>
+          <qCom>20.0000</qCom>
+          <vUnCom>6.2500000000</vUnCom>
+        </prod>
+      </det>
+      <det nItem="3">
+        <prod>
+          <cEAN>7890000000008</cEAN>
+          <xProd>Macarrão espaguete 500g</xProd>
+          <uCom>UN</uCom>
+          <qCom>24.0000</qCom>
+          <vUnCom>3.4000000000</vUnCom>
+        </prod>
+      </det>
+      <total>
+        <ICMSTot>
+          <vNF>420.60</vNF>
+        </ICMSTot>
+      </total>
+    </infNFe>
+  </NFe>
+</nfeProc>

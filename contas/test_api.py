@@ -29,6 +29,12 @@ class LoginAPITest(APITestCase):
         self.assertEqual(resposta.data["usuario"]["papel"], "caixa")
         self.assertNotIn("password", resposta.data["usuario"])
 
+    def test_login_anota_o_ultimo_acesso(self):
+        self.entrar(SENHA)
+
+        self.bia.refresh_from_db()
+        self.assertIsNotNone(self.bia.last_login)
+
     def test_senha_errada_da_401(self):
         resposta = self.entrar("errada")
 

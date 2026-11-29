@@ -136,3 +136,47 @@ export type Relatorio = {
   criado_em: string;
   terminado_em: string | null;
 };
+
+export type Fornecedor = { id: number; nome: string; cnpj: string; telefone: string; email: string };
+
+export type NotaFiscal = {
+  id: number;
+  chave: string;
+  numero: string;
+  fornecedor: string;
+  total: string;
+  importada_por: string;
+  importada_em: string;
+};
+
+export type PreviaNota = {
+  chave: string;
+  numero: string;
+  total: string;
+  ja_importada: boolean;
+  fornecedor: { cnpj: string; nome: string; cadastrado: boolean };
+  itens: {
+    codigo: string;
+    nome: string;
+    quantidade: number;
+    custo_unitario: string;
+    produto: { id: number; nome: string; custo_atual: string } | null;
+    preco_sugerido: string | null;
+  }[];
+};
+
+export type Membro = {
+  id: number;
+  email: string;
+  first_name: string;
+  papel: Papel;
+  is_active: boolean;
+  last_login: string | null;
+};
+
+export const NOME_PAPEL: Record<Papel, string> = {
+  dono: "Dono",
+  caixa: "Caixa",
+  estoquista: "Estoquista",
+  totem: "Totem",
+};

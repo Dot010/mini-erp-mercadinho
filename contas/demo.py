@@ -14,6 +14,7 @@ from django.db import transaction
 from django.utils import timezone
 from rest_framework.authtoken.models import Token
 
+from compras.models import Fornecedor, NotaFiscal
 from contas.models import Usuario
 from estoque.models import Movimentacao, Produto
 from estoque.services import registrar_movimentacao
@@ -163,6 +164,8 @@ def resetar(senha):
     PROTECT precisa sair antes dele.
     """
     Relatorio.objects.all().delete()
+    NotaFiscal.objects.all().delete()
+    Fornecedor.objects.all().delete()
     Venda.objects.all().delete()  # os itens vão junto (CASCADE)
     Sangria.objects.all().delete()
     Turno.objects.all().delete()
@@ -170,6 +173,8 @@ def resetar(senha):
     Movimentacao.objects.all().delete()
     Produto.objects.all().delete()
     Token.objects.all().delete()  # todo mundo precisa entrar de novo
+    # Quem os visitantes cadastraram pela tela da equipe também sai.
+    Usuario.objects.exclude(email__in=[email for email, _, _ in EQUIPE]).delete()
 
     for usuario in Usuario.objects.filter(email__in=[email for email, _, _ in EQUIPE]):
         usuario.set_password(senha)

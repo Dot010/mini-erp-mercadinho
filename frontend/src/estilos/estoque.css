@@ -31,3 +31,6 @@
   .etiqueta-gondola, .etiqueta-gondola * { visibility: visible; }
   .etiqueta-gondola { position: absolute; left: 0; top: 0; }
 }
+.selo-novo { margin-left: 0; color: var(--verde-texto); }
+.painel-form select { min-height: 48px; font-size: 16px; border: 1px solid var(--borda); border-radius: 3px; background: #ffffff; padding: 0 10px; }
+.tabela select { min-height: 40px; border: 1px solid var(--borda); border-radius: 3px; background: #ffffff; padding: 0 8px; }

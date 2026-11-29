@@ -6,7 +6,9 @@ const LINKS: { para: string; texto: string; papeis: Papel[] }[] = [
   { para: "/painel", texto: "Painel", papeis: ["dono"] },
   { para: "/relatorios", texto: "Relatórios", papeis: ["dono"] },
   { para: "/estoque", texto: "Estoque", papeis: ["dono", "estoquista"] },
+  { para: "/compras", texto: "Compras", papeis: ["dono", "estoquista"] },
   { para: "/caixa", texto: "Caixa", papeis: ["dono", "caixa"] },
+  { para: "/equipe", texto: "Equipe", papeis: ["dono"] },
 ];
 
 export function Topo() {
@@ -28,9 +30,9 @@ export function Topo() {
         </nav>
       </div>
       <div className="topo-direita">
-        <span>
+        <NavLink to="/conta" className="link-conta" title="Minha conta: senha e PIN">
           {usuario.first_name} <span className="fraco">({usuario.papel})</span>
-        </span>
+        </NavLink>
         <button type="button" className="link" onClick={sair}>
           Sair
         </button>
