@@ -4,6 +4,8 @@ As mudanças de cada versão. Formato inspirado no [Keep a Changelog](https://ke
 
 ## [Não lançado]
 
+## [3.0.0] - 2026-11-29
+
 ### Adicionado
 - Pagamentos com Pix e cartão: a venda só nasce quando o pagamento é aprovado. QR Code do Pix (padrão BR Code do Banco Central) que vence em 5 minutos, maquininha simulada, recusa com "Tentar de novo" e "Pagar com Pix". Na demo, botões "Simular aprovado/recusado" fazem o papel do banco.
 - CPF na nota (opcional, com dígito verificador conferido) no caixa e no totem, e comprovante para imprimir com o CPF mascarado e o aviso "não é documento fiscal".
@@ -13,6 +15,12 @@ As mudanças de cada versão. Formato inspirado no [Keep a Changelog](https://ke
 - Pix de verdade pelo Mercado Pago (opcional, `PAGAMENTO_PROVEDOR=mercadopago`): cobrança com chave de idempotência, webhook com assinatura HMAC, status confirmado na API do banco e consulta de reserva a cada 5 s.
 - Assistente com IA (opcional, `ANTHROPIC_API_KEY`): "Pergunte ao Balcão" no painel do dono e "Não achei o código" no totem, com ferramentas só de leitura, limite por dia e por minuto.
 - ADRs 0007 (pagamento confirmado na fonte) e 0008 (IA só com ferramentas de leitura).
+
+### Corrigido
+- Relatório: "Entradas × saídas" com quilos aparecia como "673.357" (parecia 673 mil); agora sai "673,357".
+
+### Documentação
+- Prints das telas e GIF do caixa no README.
 
 ## [1.5.0] - 2026-11-29
 

@@ -25,6 +25,16 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 - **Fiado:** no caixa, escolha **Fiado** e a cliente **Dona Cida**. Depois, a aba **Fiado** mostra a caderneta e recebe o pagamento.
 - Para sair do totem: **Ctrl + Alt + Shift + Q** (não tem botão de sair, de propósito: quem usa é o cliente).
 
+## Telas
+
+![Uma venda no caixa: bipar, etiqueta da balança, Pix e comprovante](docs/telas/caixa.gif)
+
+| | |
+|---|---|
+| ![Painel do dono](docs/telas/painel.png) **Painel do dono** | ![Relatórios com gráficos](docs/telas/relatorios.png) **Relatórios** |
+| ![Caixa com o Pix](docs/telas/caixa-pix.png) **Caixa com o Pix** | ![Totem de autoatendimento](docs/telas/totem.png) **Totem (com produto +18 e por kg)** |
+| ![Estoque](docs/telas/estoque.png) **Estoque** | ![Caderneta do fiado](docs/telas/fiado.png) **Fiado** |
+
 ## O que o sistema faz
 
 | Papel | Pode fazer |
