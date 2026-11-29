@@ -73,7 +73,21 @@ export type Venda = {
   recebido: string | null;
   troco: string | null;
   criada_em: string;
+  cpf: string; // já vem mascarado: ***.982.247-**
   itens: ItemVenda[];
+};
+
+// Uma cobrança de Pix ou cartão. A venda só existe depois que ela é aprovada.
+export type Cobranca = {
+  id: number;
+  forma: "pix" | "cartao";
+  status: "pendente" | "aprovado" | "recusado" | "cancelado" | "expirado";
+  valor: string;
+  qr_code: string;
+  expira_em: string;
+  motivo: string;
+  venda: Venda | null;
+  simulado: boolean;
 };
 
 export type Turno = {

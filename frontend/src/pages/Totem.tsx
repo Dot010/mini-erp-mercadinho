@@ -9,8 +9,10 @@ import {
   totalEmCentavos,
   type Item,
 } from "../carrinho";
+import { PainelPagamento } from "../components/PainelPagamento";
 import { paraCentavos, reais } from "../dinheiro";
-import type { Chamado, Produto, Venda } from "../tipos";
+import { cpfValido, formatarCpf, soNumeros } from "../documentos";
+import type { Chamado, Cobranca, Produto, Venda } from "../tipos";
 import { useCarrinho } from "../useCarrinho";
 
 export function Totem() {
@@ -22,6 +24,8 @@ export function Totem() {
   const campo = useRef<HTMLInputElement>(null);
   const [chamado, setChamado] = useState<Chamado | null>(null);
   const [pago, setPago] = useState<Venda | null>(null);
+  const [cobranca, setCobranca] = useState<Cobranca | null>(null);
+  const [cpf, setCpf] = useState("");
   // O chamado aberto foi por causa de um produto +18? (e não "Chamar atendente")
   const chamadoDaConferencia = useRef(false);
 
@@ -103,6 +107,7 @@ export function Totem() {
       setPago(null);
       setUltimo(null);
       setChamado(null);
+      setCpf("");
       esvaziar();
     }, 6000);
     return () => clearTimeout(espera);
@@ -125,22 +130,26 @@ export function Totem() {
     return () => window.removeEventListener("keydown", atalho);
   }, [sair]);
 
-  async function pagar() {
+  async function pagar(forma: Cobranca["forma"]) {
     setErro("");
+    if (cpf && !cpfValido(cpf)) return setErro("Confira o CPF: os números não batem.");
     try {
-      const venda = await api<Venda>("/vendas/", {
+      // Nasce a cobrança; a venda só existe quando o banco aprovar.
+      const nova = await api<Cobranca>("/pagamentos/", {
         metodo: "POST",
         corpo: {
-          pagamento: "pix",
+          pagamento: forma,
           chamado: precisaConferir ? chamado?.id : null,
           itens: itens.map((item) => ({
             produto: item.produto.codigo_barras,
             quantidade: item.quantidade,
           })),
+          ...(cpf && { cpf: soNumeros(cpf) }),
         },
       });
-      setPago(venda);
+      setCobranca(nova);
     } catch (e) {
+      setCobranca(null);
       setErro((e as Error).message);
     }
   }
@@ -153,12 +162,28 @@ export function Totem() {
           Pagamento de{" "}
           <b className="mono">R$ {reais(paraCentavos(pago.total))}</b> aprovado.
         </p>
+        {pago.cpf && <p className="mono">CPF na nota: {pago.cpf}</p>}
         <p className="fraco">Pode levar suas compras. Volte sempre.</p>
       </main>
     );
   }
   return (
     <main className="totem">
+      {cobranca && (
+        <PainelPagamento
+          cobranca={cobranca}
+          aoMudar={setCobranca}
+          aoPagar={(venda) => {
+            setCobranca(null);
+            setPago(venda);
+          }}
+          aoRefazer={pagar}
+          aoFechar={() => {
+            setCobranca(null);
+            campo.current?.focus();
+          }}
+        />
+      )}
       <header className="totem-topo">
         <span className="marca">
           Balcão <span className="fraco">· passe seus produtos</span>
@@ -289,17 +314,37 @@ export function Totem() {
               {reais(totalEmCentavos(itens))}
             </span>
           </div>
-          <button
-            type="button"
-            className="botao enorme"
-            disabled={!podePagar}
-            onClick={pagar}
-          >
-            Pagar com Pix
-          </button>
+          <label className="cpf-nota">
+            CPF na nota (opcional)
+            <input
+              inputMode="numeric"
+              placeholder="000.000.000-00"
+              value={cpf}
+              onChange={(e) => setCpf(formatarCpf(e.target.value))}
+              aria-invalid={cpf.length === 14 && !cpfValido(cpf)}
+            />
+          </label>
+          <div className="totem-botoes">
+            <button
+              type="button"
+              className="botao enorme"
+              disabled={!podePagar}
+              onClick={() => pagar("pix")}
+            >
+              Pagar com Pix
+            </button>
+            <button
+              type="button"
+              className="botao enorme claro"
+              disabled={!podePagar}
+              onClick={() => pagar("cartao")}
+            >
+              Pagar com cartão
+            </button>
+          </div>
         </div>
         <p className="fraco pequeno">
-          Pix simulado: o pagamento de verdade fica para o futuro.
+          Pagamento simulado: nenhum dinheiro de verdade passa por aqui.
         </p>
       </section>
     </main>

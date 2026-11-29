@@ -18,4 +18,6 @@
 .totem-pagar { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
 .totem-fim { align-items: center; justify-content: center; text-align: center; gap: 12px; font-size: 20px; padding: 32px; }
 .qtd { display: inline-flex; align-items: center; gap: 10px; }
-.qtd button { width: 44px; height: 44px; font-size: 22px; border: 1px solid var(--linha); background: #ffffff; border-radius: 4px; cursor: pointer; }
+.qtd button { width: 44px; height: 44px; font-size: 22px; border: 1px solid var(--linha); background: #ffffff; border-radius: 4px; cursor: pointer; }.totem-botoes { flex: 1 1 320px; display: flex; flex-wrap: wrap; gap: 12px; }
+.totem-botoes .botao { flex: 1 1 200px; }
+.totem-pagar .cpf-nota { flex: 0 1 220px; justify-content: flex-end; }

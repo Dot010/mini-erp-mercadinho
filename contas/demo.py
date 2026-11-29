@@ -18,6 +18,7 @@ from compras.models import Fornecedor, NotaFiscal
 from contas.models import Usuario
 from estoque.models import Movimentacao, Produto
 from estoque.services import registrar_movimentacao
+from pagamentos.models import Pagamento
 from relatorios.models import Relatorio
 from vendas.models import Chamado, Sangria, Turno, Venda
 from vendas.services import abrir_turno, registrar_venda, turno_aberto
@@ -166,6 +167,7 @@ def resetar(senha):
     Relatorio.objects.all().delete()
     NotaFiscal.objects.all().delete()
     Fornecedor.objects.all().delete()
+    Pagamento.objects.all().delete()  # aponta para a venda: sai antes dela
     Venda.objects.all().delete()  # os itens vão junto (CASCADE)
     Sangria.objects.all().delete()
     Turno.objects.all().delete()

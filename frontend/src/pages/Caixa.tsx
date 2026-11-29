@@ -4,9 +4,12 @@ import { useAuth } from "../auth/contexto";
 import { quantidadeDeItens, subtotal, textoItens, totalEmCentavos } from "../carrinho";
 import { Bloqueio } from "../components/Bloqueio";
 import { ChamadosTotem } from "../components/ChamadosTotem";
+import { Comprovante } from "../components/Comprovante";
+import { PainelPagamento } from "../components/PainelPagamento";
 import { AbrirCaixa, FaixaTurno, Fechamento } from "../components/TurnoCaixa";
 import { deTexto, paraApi, paraCentavos, reais } from "../dinheiro";
-import type { Pagamento, Produto, Turno, Venda } from "../tipos";
+import { cpfValido, formatarCpf, soNumeros } from "../documentos";
+import type { Cobranca, Pagamento, Produto, Turno, Venda } from "../tipos";
 import { useCarrinho } from "../useCarrinho";
 
 const PAGAMENTOS: { valor: Pagamento; texto: string }[] = [
@@ -29,6 +32,9 @@ export function Caixa() {
   const [pedindoDesconto, setPedindoDesconto] = useState(false);
   const [erro, setErro] = useState("");
   const [ultima, setUltima] = useState<Venda | null>(null);
+  const [cpf, setCpf] = useState<string | null>(null); // null = sem CPF na nota
+  const [cobranca, setCobranca] = useState<Cobranca | null>(null);
+  const [mostrarComprovante, setMostrarComprovante] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [turno, setTurno] = useState<Turno | null | undefined>(undefined); // undefined = carregando
   const [fechado, setFechado] = useState<Turno | null>(null);
@@ -80,35 +86,55 @@ export function Caixa() {
   const recebidoCentavos = pagamento === "dinheiro" ? deTexto(recebido) : null;
   const troco = recebidoCentavos !== null ? recebidoCentavos - total : null;
 
-  async function finalizar() {
-    if (itens.length === 0 || enviando) return;
-    if (troco !== null && troco < 0) return setErro("O valor recebido é menor que o total.");
+  function corpoDaVenda(forma: Pagamento) {
+    return {
+      pagamento: forma,
+      itens: itens.map((item) => ({
+        produto: item.produto.codigo_barras,
+        quantidade: item.quantidade,
+      })),
+      ...(desconto && { desconto: paraApi(desconto.centavos), pin_dono: desconto.pin }),
+      ...(forma === "dinheiro" && recebidoCentavos !== null && { recebido: paraApi(recebidoCentavos) }),
+      ...(cpf && { cpf: soNumeros(cpf) }),
+    };
+  }
+
+  // A venda fechou (no dinheiro, na hora; no Pix e no cartão, quando o banco aprovou).
+  function concluir(venda: Venda) {
+    setUltima(venda);
+    setCobranca(null);
+    esvaziar();
+    setDesconto(null);
+    setRecebido("");
+    setCpf(null);
+    api<Turno | null>("/turno/").then(setTurno).catch(() => {}); // atualiza a gaveta
+    campoCodigo.current?.focus();
+  }
+
+  async function cobrar(forma: Pagamento) {
     setErro("");
     setEnviando(true);
     try {
-      const venda = await api<Venda>("/vendas/", {
-        metodo: "POST",
-        corpo: {
-          pagamento,
-          itens: itens.map((item) => ({
-            produto: item.produto.codigo_barras,
-            quantidade: item.quantidade,
-          })),
-          ...(desconto && { desconto: paraApi(desconto.centavos), pin_dono: desconto.pin }),
-          ...(recebidoCentavos !== null && { recebido: paraApi(recebidoCentavos) }),
-        },
-      });
-      setUltima(venda);
-      esvaziar();
-      setDesconto(null);
-      setRecebido("");
-      api<Turno | null>("/turno/").then(setTurno).catch(() => {}); // atualiza a gaveta
+      if (forma === "dinheiro") {
+        concluir(await api<Venda>("/vendas/", { metodo: "POST", corpo: corpoDaVenda(forma) }));
+      } else {
+        // Pix e cartão: primeiro nasce a cobrança. A venda só vem quando o banco aprovar.
+        setPagamento(forma);
+        setCobranca(await api<Cobranca>("/pagamentos/", { metodo: "POST", corpo: corpoDaVenda(forma) }));
+      }
     } catch (e) {
+      setCobranca(null);
       setErro((e as Error).message);
     } finally {
       setEnviando(false);
-      campoCodigo.current?.focus();
     }
+  }
+
+  async function finalizar() {
+    if (itens.length === 0 || enviando || cobranca) return;
+    if (troco !== null && troco < 0) return setErro("O valor recebido é menor que o total.");
+    if (cpf && !cpfValido(cpf)) return setErro("Confira o CPF: os dígitos não batem.");
+    await cobrar(pagamento);
   }
 
   // O atalho F9 sempre chama a versão mais nova do finalizar.
@@ -151,6 +177,21 @@ export function Caixa() {
   return (
     <main className="caixa">
       {travado && <Bloqueio aoDestravar={() => setTravado(false)} />}
+      {cobranca && (
+        <PainelPagamento
+          cobranca={cobranca}
+          aoMudar={setCobranca}
+          aoPagar={concluir}
+          aoRefazer={cobrar}
+          aoFechar={() => {
+            setCobranca(null);
+            campoCodigo.current?.focus();
+          }}
+        />
+      )}
+      {mostrarComprovante && ultima && (
+        <Comprovante venda={ultima} aoFechar={() => setMostrarComprovante(false)} />
+      )}
       <section className="caixa-itens" aria-label="Itens da venda">
         {turno && (
           <FaixaTurno
@@ -299,6 +340,20 @@ export function Caixa() {
           </div>
         )}
 
+        {cpf !== null && (
+          <label className="cpf-nota">
+            CPF na nota
+            <input
+              autoFocus
+              inputMode="numeric"
+              placeholder="000.000.000-00"
+              value={cpf}
+              onChange={(e) => setCpf(formatarCpf(e.target.value))}
+              aria-invalid={cpf.length === 14 && !cpfValido(cpf)}
+            />
+          </label>
+        )}
+
         {pedindoDesconto && (
           <FormDesconto
             soma={soma}
@@ -327,6 +382,11 @@ export function Caixa() {
               Desconto
             </button>
           )}
+          {cpf === null && itens.length > 0 && (
+            <button type="button" className="link" onClick={() => setCpf("")}>
+              CPF na nota
+            </button>
+          )}
           <button type="button" className="link" onClick={() => setTravado(true)}>
             Travar a tela
           </button>
@@ -335,7 +395,10 @@ export function Caixa() {
         {ultima && (
           <p role="status" className="mono fraco pequeno ultima">
             última venda: #{ultima.id} · R$ {reais(paraCentavos(ultima.total))} · {ultima.pagamento}
-            {ultima.troco && ` · troco R$ ${reais(paraCentavos(ultima.troco))}`}
+            {ultima.troco && ` · troco R$ ${reais(paraCentavos(ultima.troco))}`}{" "}
+            <button type="button" className="link" onClick={() => setMostrarComprovante(true)}>
+              comprovante
+            </button>
           </p>
         )}
       </aside>

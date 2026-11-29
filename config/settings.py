@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "vendas",
     "relatorios",
     "compras",
+    "pagamentos",
 ]
 
 AUTH_USER_MODEL = "contas.Usuario"
@@ -171,6 +172,12 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Entre em /api/login/, copie o token e clique em Authorize: Token <seu-token>.",
     "VERSION": "1.2.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Dois campos "pagamento" com opções diferentes (a venda aceita dinheiro; a cobrança,
+    # só Pix e cartão). Sem nomes próprios, a documentação inventaria "Pagamento371Enum".
+    "ENUM_NAME_OVERRIDES": {
+        "FormaDePagamentoEnum": "vendas.models.Venda.Pagamento",
+        "FormaDeCobrancaEnum": "pagamentos.models.Pagamento.Forma",
+    },
 }
 
 # Segurança do login
@@ -181,6 +188,9 @@ CAPTCHA_DEPOIS_DE = 3
 TURNSTILE_SECRET = os.getenv("TURNSTILE_SECRET", "")  # vazio = sem "você é um robô?"
 # Na demo pública: as contas de exemplo não podem ter senha, PIN, papel ou status trocados.
 PROTEGER_DEMO = os.getenv("PROTEGER_DEMO", "False") == "True"
+
+# Quem cobra o Pix e o cartão. Hoje só existe o "simulado" (padrão Strategy).
+PAGAMENTO_PROVEDOR = os.getenv("PAGAMENTO_PROVEDOR", "simulado")
 
 # Sentry: avisa por e-mail quando der erro 500 em produção, com o passo a passo do erro.
 # Desligado até existir a variável SENTRY_DSN (conta grátis em sentry.io).

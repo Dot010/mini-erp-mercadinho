@@ -52,3 +52,35 @@
 .bloqueio h1 { margin: 0; font-size: 24px; }
 .bloqueio label { display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--fraco); }
 .bloqueio input { min-height: 56px; font-family: var(--mono); font-size: 28px; letter-spacing: 0.4em; text-align: center; }
+
+/* Pagamento: Pix, maquininha e comprovante */
+.pagamento-fundo { position: fixed; inset: 0; z-index: 10; background: rgba(17, 17, 17, 0.6); display: grid; place-items: center; padding: 16px; overflow-y: auto; }
+.pagamento-painel, .comprovante { width: min(420px, 100%); background: #ffffff; border: 2px solid var(--tinta); padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+.pagamento-painel header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.pagamento-painel p { margin: 0; }
+.pagamento-valor { font-size: 32px; font-weight: 700; }
+.pagamento-qr { width: 240px; height: 240px; align-self: center; border: 1px solid var(--linha); image-rendering: pixelated; }
+.pagamento-maquininha { font-size: 20px; font-weight: 600; padding: 24px 0; text-align: center; }
+.copia-e-cola { display: flex; gap: 8px; }
+.copia-e-cola input { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; }
+.simulador span { flex-basis: 100%; }
+.simulador { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 10px 12px; border: 1px dashed var(--borda); background: var(--fundo); }
+.pagamento-painel > .link, .comprovante .link { align-self: flex-start; }
+.cpf-nota { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--fraco); }
+.cpf-nota input { font-family: var(--mono); font-size: 18px; }
+
+.comprovante { font-family: var(--mono); font-size: 14px; }
+.comprovante header { display: flex; flex-direction: column; gap: 2px; text-align: center; border-bottom: 1px dashed var(--tinta); padding-bottom: 10px; }
+.comprovante table { width: 100%; border-collapse: collapse; }
+.comprovante td { padding: 2px 0; vertical-align: top; }
+.comprovante dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; margin: 0; border-top: 1px dashed var(--tinta); padding-top: 10px; }
+.comprovante dd { margin: 0; text-align: right; }
+.comprovante-aviso { margin: 0; text-align: center; font-weight: 700; border-top: 1px dashed var(--tinta); padding-top: 10px; }
+
+/* Na impressão, só o comprovante aparece (na largura de uma bobina de 80 mm). */
+@media print {
+  body * { visibility: hidden; }
+  .comprovante, .comprovante * { visibility: visible; }
+  .comprovante { position: absolute; left: 0; top: 0; width: 80mm; border: 0; padding: 0; }
+  .comprovante .nao-imprime { display: none; }
+}
