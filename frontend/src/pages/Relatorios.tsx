@@ -5,6 +5,7 @@ import { Rosca } from "../components/Rosca";
 import { paraCentavos, reais } from "../dinheiro";
 import { COR_PAGAMENTO, dataBR } from "../graficos";
 import { NOME_PAGAMENTO, type Relatorio, type Resumo } from "../tipos";
+import { textoQuantidade } from "../quantidade";
 
 const NOME_STATUS: Record<Relatorio["status"], string> = {
   pendente: "Gerando…",
@@ -201,9 +202,10 @@ function DetalheRelatorio({ periodo, dados }: { periodo: string; dados: Resumo }
         )}
         {dados.movimento && (
           <div className="cartao">
-            <span>Entradas × saídas (un.)</span>
+            <span title="Unidades e quilos somados">Entradas × saídas (un. + kg)</span>
             <strong>
-              {dados.movimento.entradas} × {dados.movimento.saidas}
+              {textoQuantidade(dados.movimento.entradas, "un")} ×{" "}
+              {textoQuantidade(dados.movimento.saidas, "un")}
             </strong>
           </div>
         )}

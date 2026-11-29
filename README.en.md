@@ -6,6 +6,10 @@ Products, stock with full history, a point-of-sale screen with a barcode reader,
 
 **Live demo:** https://mini-erp-lemon.vercel.app (one-click login buttons for each role; data resets every day with 30 days of sample sales). API docs: [`/api/docs/`](https://mini-erp-lemon.vercel.app/api/docs/).
 
+![A sale at the checkout: barcode, scale label, Pix and receipt](docs/telas/caixa.gif)
+
+More screens in the [Portuguese README](README.md#telas).
+
 ## Roles
 | Role | Can |
 |---|---|
