@@ -172,6 +172,12 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "Entre em /api/login/, copie o token e clique em Authorize: Token <seu-token>.",
     "VERSION": "1.2.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Dois campos "pagamento" com opções diferentes (a venda aceita dinheiro; a cobrança,
+    # só Pix e cartão). Sem nomes próprios, a documentação inventaria "Pagamento371Enum".
+    "ENUM_NAME_OVERRIDES": {
+        "FormaDePagamentoEnum": "vendas.models.Venda.Pagamento",
+        "FormaDeCobrancaEnum": "pagamentos.models.Pagamento.Forma",
+    },
 }
 
 # Segurança do login
