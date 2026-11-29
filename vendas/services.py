@@ -8,6 +8,7 @@ from django.utils import timezone
 from contas.models import Usuario
 from estoque.models import Movimentacao
 from estoque.services import registrar_movimentacao
+from fiado import services as fiado
 
 from .models import Chamado, ItemVenda, Sangria, Turno, Venda
 
@@ -36,10 +37,15 @@ def registrar_venda(
     turno=None,
     cpf="",
     desconto_autorizado_por=None,
+    cliente=None,
 ):
     if not itens:
         raise ValidationError("A venda precisa de pelo menos um item.")
     conferir_totem(operador, itens, chamado)
+    if pagamento == Venda.Pagamento.FIADO:
+        cliente = fiado.preparar_fiado(operador, cliente)
+    else:
+        cliente = None  # cliente só importa no fiado
 
     autorizou = desconto_autorizado_por  # o pagamento já conferiu o PIN antes
     if desconto and autorizou is None:
@@ -55,6 +61,7 @@ def registrar_venda(
         turno=turno,
         desconto_autorizado_por=autorizou,
         cpf=cpf,
+        cliente=cliente,
     )
     subtotal = Decimal("0.00")
 
@@ -81,6 +88,8 @@ def registrar_venda(
     if desconto > subtotal * DESCONTO_MAXIMO:
         raise ValidationError("O desconto pode ser de no máximo 30% da compra.")
     total = subtotal - desconto
+    if cliente:
+        fiado.conferir_limite(cliente, total)
 
     if recebido is not None:
         if pagamento != Venda.Pagamento.DINHEIRO:
@@ -203,13 +212,17 @@ def registrar_sangria(turno, valor, motivo=""):
 
 
 def dinheiro_na_gaveta(turno):
-    """Fundo + vendas em dinheiro (as canceladas devolvem o dinheiro) - sangrias."""
+    """Fundo + vendas em dinheiro (as canceladas devolvem o dinheiro)
+    + fiado recebido em dinheiro - sangrias."""
     vendas = turno.vendas.filter(
         pagamento=Venda.Pagamento.DINHEIRO, status=Venda.Status.FINALIZADA
     ).aggregate(total=Sum("total"))["total"] or Decimal("0.00")
+    fiado_pago = turno.recebimentos_fiado.filter(forma="dinheiro").aggregate(
+        total=Sum("valor")
+    )["total"] or Decimal("0.00")
     sangrias = turno.sangrias.aggregate(total=Sum("valor"))["total"] or Decimal("0.00")
     # quantize: no SQLite, a soma volta com muitas casas (41.8000000...); dinheiro tem 2.
-    return (turno.fundo + vendas - sangrias).quantize(Decimal("0.01"))
+    return (turno.fundo + vendas + fiado_pago - sangrias).quantize(Decimal("0.01"))
 
 
 @transaction.atomic

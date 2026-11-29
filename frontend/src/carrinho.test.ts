@@ -78,3 +78,35 @@ describe("produtoEmDestaque", () => {
     expect(produtoEmDestaque([], cafe)).toBeNull();
   });
 });
+
+describe("produtos por peso", () => {
+  const queijo = produto(9, { nome: "Queijo", preco: "49.90", unidade: "kg", estoque: 2 });
+
+  it("soma os pesos sem o erro do 0,1 + 0,2", () => {
+    const itens = adicionar(adicionar([], queijo, 0.1), queijo, 0.2);
+
+    expect(itens[0].quantidade).toBe(0.3);
+  });
+
+  it("arredonda o subtotal no centavo como o servidor", () => {
+    // 0,357 kg x R$ 49,90 = 17,8143 -> R$ 17,81
+    expect(totalEmCentavos([{ produto: queijo, quantidade: 0.357 }])).toBe(1781);
+  });
+
+  it("produto por peso conta como 1 item", () => {
+    const itens = [
+      { produto: queijo, quantidade: 0.357 },
+      { produto: produto(1), quantidade: 2 },
+    ];
+
+    expect(quantidadeDeItens(itens)).toBe(3);
+  });
+
+  it("produto por unidade não aceita quantidade quebrada", () => {
+    expect(() => adicionar([], produto(1), 1.5)).toThrow("número inteiro");
+  });
+
+  it("o aviso de estoque mostra os quilos", () => {
+    expect(() => adicionar([], queijo, 2.5)).toThrow("só tem 2,000 kg no estoque");
+  });
+});

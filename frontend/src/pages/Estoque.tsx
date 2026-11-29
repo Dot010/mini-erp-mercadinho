@@ -6,6 +6,7 @@ import { FormEntrada } from "../components/FormEntrada";
 import { FormProduto } from "../components/FormProduto";
 import { paraCentavos, reais } from "../dinheiro";
 import { dataBR, diasAte, margem } from "../graficos";
+import { porPeso, textoQuantidade } from "../quantidade";
 import { NOME_CATEGORIA, type Produto } from "../tipos";
 
 const acabando = (p: Produto) => p.estoque > 0 && p.estoque <= p.estoque_minimo;
@@ -82,7 +83,7 @@ export function Estoque() {
   const veCusto = produtos.some((p) => p.custo !== undefined);
   const ativos = produtos.filter((p) => p.ativo);
   const valorEmEstoque = ativos.reduce(
-    (soma, p) => soma + paraCentavos(p.custo ?? "0") * p.estoque,
+    (soma, p) => soma + Math.round(paraCentavos(p.custo ?? "0") * p.estoque),
     0,
   );
   const selecionado = produtos.find((p) => p.id === detalhe);
@@ -210,7 +211,8 @@ export function Estoque() {
                   </td>
                 )}
                 <td className={`num mono forte ${p.estoque <= p.estoque_minimo ? "vermelho" : ""}`}>
-                  {p.estoque} {p.unidade}
+                  {textoQuantidade(p.estoque, p.unidade)}
+                  {porPeso(p.unidade) ? "" : ` ${p.unidade}`}
                 </td>
                 <td className={p.validade && vencendo(p) ? "vermelho" : undefined}>
                   {p.validade ? dataBR(p.validade) : "—"}

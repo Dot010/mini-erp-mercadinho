@@ -11,6 +11,8 @@ from django.utils import timezone
 from contas.demo import PRODUTOS, SENHA_DEMO, criar_historico, popular
 from contas.models import Usuario
 from estoque.models import Produto
+from fiado.models import Cliente
+from fiado.services import saldo
 from pagamentos.models import Pagamento
 from pagamentos.services import aprovar, iniciar_pagamento
 from vendas.models import Venda
@@ -122,7 +124,13 @@ class HistoricoTest(TestCase):
 
     def test_o_estoque_final_continua_o_da_lista(self):
         for _, codigo, _, quantidade, _ in PRODUTOS:
-            self.assertEqual(Produto.objects.get(codigo_barras=codigo).estoque, quantidade)
+            estoque = Produto.objects.get(codigo_barras=codigo).estoque
+            self.assertEqual(estoque, Decimal(quantidade))
+
+    def test_a_caderneta_da_demo_tem_quem_deve(self):
+        self.assertEqual(saldo(Cliente.objects.get(nome="Dona Cida")), Decimal("25.97"))
+        self.assertEqual(saldo(Cliente.objects.get(nome="Seu Zé")), Decimal("63.29"))
+        self.assertEqual(saldo(Cliente.objects.get(nome="Marcos da oficina")), Decimal("0.00"))
 
     def test_sai_sempre_igual(self):
         primeira = list(Venda.objects.order_by("criada_em").values_list("total", flat=True))

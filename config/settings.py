@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     "relatorios",
     "compras",
     "pagamentos",
+    "fiado",
 ]
 
 AUTH_USER_MODEL = "contas.Usuario"

@@ -12,6 +12,8 @@ import {
 import { PainelPagamento } from "../components/PainelPagamento";
 import { paraCentavos, reais } from "../dinheiro";
 import { cpfValido, formatarCpf, soNumeros } from "../documentos";
+import { lerCodigo } from "../leitor";
+import { porPeso, textoQuantidade } from "../quantidade";
 import type { Chamado, Cobranca, Produto, Venda } from "../tipos";
 import { useCarrinho } from "../useCarrinho";
 
@@ -51,13 +53,15 @@ export function Totem() {
     setCodigo("");
     setErro("");
     try {
-      const lidos = await api<Produto[]>(
-        `/produtos/?codigo=${encodeURIComponent(lido)}`,
-      );
-      if (lidos.length === 0)
+      const achado = await lerCodigo(lido);
+      if (!achado)
         throw new Error("Não achamos este produto. Chame um atendente.");
-      const produto = lidos[0];
-      colocar(produto, 1);
+      const produto = achado.produto;
+      if (porPeso(produto.unidade) && achado.quantidade === null)
+        throw new Error(
+          `${produto.nome} é vendido por peso: pese na balança e passe a etiqueta.`,
+        );
+      colocar(produto, achado.quantidade ?? 1);
       setUltimo(produto);
       if (produto.restrito && !chamado) await chamarAtendente(produto.nome, true);
     } catch (e) {
@@ -244,6 +248,11 @@ export function Totem() {
             {itens.map((item) => (
               <tr key={item.produto.id}>
                 <td>
+                  {porPeso(item.produto.unidade) ? (
+                    <span className="mono">
+                      {textoQuantidade(item.quantidade, "kg")}
+                    </span>
+                  ) : (
                   <div className="qtd">
                     <button
                       type="button"
@@ -261,6 +270,7 @@ export function Totem() {
                       +
                     </button>
                   </div>
+                  )}
                 </td>
                 <td>
                   {item.produto.nome}

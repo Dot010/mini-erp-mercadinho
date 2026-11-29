@@ -6,6 +6,7 @@ export const COR_PAGAMENTO: Record<Pagamento, string> = {
   pix: "var(--etiqueta)",
   cartao: "var(--tinta)",
   dinheiro: "var(--borda)",
+  fiado: "var(--vermelho)",
 };
 
 export type Fatia = { rotulo: string; valor: number; cor: string; detalhe?: string };

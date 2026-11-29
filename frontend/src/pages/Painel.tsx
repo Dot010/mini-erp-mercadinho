@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router";
 import { api } from "../api";
 import { paraCentavos, reais } from "../dinheiro";
 import { Rosca } from "../components/Rosca";
 import { COR_PAGAMENTO, comparacao, dataBR } from "../graficos";
+import { textoQuantidade } from "../quantidade";
 import { NOME_PAGAMENTO, type Painel as DadosPainel } from "../tipos";
 
 const A_CADA_30_SEGUNDOS = 30000;
@@ -72,6 +74,13 @@ export function Painel() {
           <div className="etiqueta-valor mono">R$ {reais(paraCentavos(dados.lucro ?? "0"))}</div>
           <span className="etiqueta-rodape">margem de {dados.margem ?? 0}%</span>
         </section>
+        <section className="etiqueta">
+          <div className="etiqueta-topo"><span>FIADO A RECEBER</span></div>
+          <div className="etiqueta-valor mono">
+            R$ {reais(paraCentavos(dados.fiado_a_receber ?? "0"))}
+          </div>
+          <Link className="etiqueta-rodape" to="/fiado">ver a caderneta</Link>
+        </section>
       </div>
 
       <div className="graficos">
@@ -90,7 +99,11 @@ export function Painel() {
                       style={{ width: `${(item.quantidade / maiorQuantidade) * 100}%` }}
                     />
                   </span>
-                  <span className="mono num">{item.quantidade} un.</span>
+                  <span className="mono num">
+                    {item.unidade === "kg"
+                      ? textoQuantidade(item.quantidade, "kg")
+                      : `${item.quantidade} un.`}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -121,7 +134,8 @@ export function Painel() {
                 <li key={item.nome}>
                   <span>{item.nome}</span>
                   <span className={`mono ${item.estoque === 0 ? "vermelho" : ""}`}>
-                    {item.estoque} de {item.estoque_minimo}
+                    {textoQuantidade(item.estoque, item.unidade ?? "un")} de{" "}
+                    {textoQuantidade(item.estoque_minimo, item.unidade ?? "un")}
                   </span>
                 </li>
               ))}

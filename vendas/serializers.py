@@ -3,6 +3,8 @@ from decimal import Decimal
 from rest_framework import serializers
 
 from estoque.models import Produto
+from estoque.serializers import Quantidade
+from fiado.models import Cliente
 
 from .documentos import cpf_valido, mascarar_cpf, so_numeros
 from .models import Chamado, ItemVenda, Sangria, Turno, Venda
@@ -13,7 +15,7 @@ class ItemEntradaSerializer(serializers.Serializer):
     produto = serializers.SlugRelatedField(
         slug_field="codigo_barras", queryset=Produto.objects.all()
     )
-    quantidade = serializers.IntegerField(min_value=1)
+    quantidade = Quantidade(min_value=Decimal("0.001"))
 
 
 class NovaVendaSerializer(serializers.Serializer):
@@ -32,6 +34,9 @@ class NovaVendaSerializer(serializers.Serializer):
         allow_null=True,
     )
     cpf = serializers.CharField(required=False, allow_blank=True, default="")
+    cliente = serializers.PrimaryKeyRelatedField(
+        queryset=Cliente.objects.all(), required=False, allow_null=True
+    )
 
     def validate_cpf(self, cpf):
         cpf = so_numeros(cpf)
@@ -42,11 +47,13 @@ class NovaVendaSerializer(serializers.Serializer):
 
 class ItemVendaSerializer(serializers.ModelSerializer):
     produto = serializers.CharField(source="produto.nome")
+    unidade = serializers.CharField(source="produto.unidade")
+    quantidade = Quantidade()
     subtotal = serializers.DecimalField(max_digits=10, decimal_places=2)
 
     class Meta:
         model = ItemVenda
-        fields = ["produto", "quantidade", "preco_unitario", "subtotal"]
+        fields = ["produto", "unidade", "quantidade", "preco_unitario", "subtotal"]
 
 
 class VendaSerializer(serializers.ModelSerializer):
@@ -55,13 +62,17 @@ class VendaSerializer(serializers.ModelSerializer):
 
     troco = serializers.SerializerMethodField()
     cpf = serializers.SerializerMethodField()
+    cliente = serializers.SerializerMethodField()
 
     class Meta:
         model = Venda
         fields = [
             "id", "operador", "pagamento", "status", "total", "desconto", "recebido", "troco",
-            "cpf", "criada_em", "itens",
+            "cpf", "cliente", "criada_em", "itens",
         ]
+
+    def get_cliente(self, venda) -> str | None:
+        return venda.cliente.nome if venda.cliente else None
 
     def get_cpf(self, venda) -> str:
         return mascarar_cpf(venda.cpf)

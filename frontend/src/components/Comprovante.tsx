@@ -1,4 +1,5 @@
 import { paraCentavos, reais } from "../dinheiro";
+import { porPeso, textoQuantidade } from "../quantidade";
 import { NOME_PAGAMENTO, type Venda } from "../tipos";
 
 type Props = { venda: Venda; aoFechar: () => void };
@@ -25,7 +26,9 @@ export function Comprovante({ venda, aoFechar }: Props) {
             {venda.itens.map((item, i) => (
               <tr key={i}>
                 <td>
-                  {item.quantidade} × {item.produto}
+                  {porPeso(item.unidade)
+                    ? `${textoQuantidade(item.quantidade, "kg")} ${item.produto} × ${reais(paraCentavos(item.preco_unitario))}/kg`
+                    : `${item.quantidade} × ${item.produto}`}
                 </td>
                 <td className="num">{reais(paraCentavos(item.subtotal))}</td>
               </tr>
@@ -47,6 +50,12 @@ export function Comprovante({ venda, aoFechar }: Props) {
             <>
               <dt>Troco</dt>
               <dd>{reais(paraCentavos(venda.troco))}</dd>
+            </>
+          )}
+          {venda.cliente && (
+            <>
+              <dt>Cliente</dt>
+              <dd>{venda.cliente}</dd>
             </>
           )}
           {venda.cpf && (

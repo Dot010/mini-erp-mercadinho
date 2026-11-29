@@ -10,7 +10,7 @@ Products, stock with full history, a point-of-sale screen with a barcode reader,
 | Role | Can |
 |---|---|
 | **Owner** | everything, plus cancel sales, the daily dashboard and period reports (CSV) |
-| **Cashier** | sell, see their own sales, approve 18+ items at the kiosk |
+| **Cashier** | sell (including store credit, "fiado"), see their own sales, approve 18+ items at the kiosk |
 | **Stock clerk** | create products, register stock in/out |
 | **Kiosk** | self-checkout with Pix or card; 18+ items need a staff approval |
 
@@ -22,8 +22,10 @@ Python, Django, Django REST Framework, PostgreSQL, Celery + Redis · React, Type
 - **Reports off the request:** saved as *pending*, computed by Celery; the task is queued with `transaction.on_commit` and receives only the id.
 - **Hardened login:** per-IP throttling, temporary account lockout, optional Cloudflare Turnstile after 3 failures, tokens that expire after 8 hours.
 - **Payments as a state machine:** Pix and card charges start *pending* and only become a sale when *approved*; approval is idempotent, the Pix QR follows the Central Bank BR Code (CRC16), and the provider sits behind a Strategy interface (simulated for now).
+- **Sold by weight:** 3-decimal quantities, scale labels (EAN-13 starting with 2, weight inside, check digit verified) and the same half-up rounding on server and client.
+- **Store credit ("fiado") with no stored balance:** the debt is always purchases minus payments, computed with subqueries (a JOIN + Sum would multiply rows); the credit limit is checked with the customer row locked.
 - **Money in integer cents on the front end** (no `0.1 + 0.2` surprises).
-- **Testing pyramid:** 178 Django tests (~97% coverage), Vitest + Testing Library on the front end, and one Playwright end-to-end test of the main flow. CI also runs Ruff, `check --deploy`, migrations check, and builds the Docker images.
+- **Testing pyramid:** 212 Django tests (~97% coverage), Vitest + Testing Library on the front end, and one Playwright end-to-end test of the main flow. CI also runs Ruff, `check --deploy`, migrations check, and builds the Docker images.
 - **Decisions are written down** as [ADRs](docs/adr/README.md).
 
 ## Run it

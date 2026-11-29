@@ -10,3 +10,4 @@
 .barras-trilho { height: 22px; background: var(--fundo); border-radius: 2px; overflow: hidden; }
 .barras-cheia { display: block; height: 100%; background: var(--etiqueta); }
 .etiqueta-rodape { font-size: 14px; font-weight: 600; }
+.painel-cartoes a.etiqueta-rodape { color: var(--tinta); }

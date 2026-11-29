@@ -2,8 +2,12 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
+
+# Quantidades com 3 casas: 0,350 kg são 350 gramas. Produto por unidade continua inteiro
+# (quem garante é o conferir_quantidade, em services.py).
+QUANTIDADE = {"max_digits": 10, "decimal_places": 3}
 
 
 class Produto(models.Model):
@@ -30,7 +34,7 @@ class Produto(models.Model):
         decimal_places=2,
         validators=[MinValueValidator(Decimal("0.01"))],
     )
-    estoque = models.PositiveIntegerField(default=0, editable=False)
+    estoque = models.DecimalField(**QUANTIDADE, default=Decimal("0"), editable=False)
     ativo = models.BooleanField(default=True)
     criado_em = models.DateTimeField(auto_now_add=True)
     restrito = models.BooleanField(
@@ -49,15 +53,37 @@ class Produto(models.Model):
     unidade = models.CharField(max_length=2, choices=Unidade.choices, default=Unidade.UN)
     descricao = models.CharField("descrição", max_length=120, blank=True)
     validade = models.DateField(null=True, blank=True, help_text="Do lote mais próximo de vencer.")
-    estoque_minimo = models.PositiveIntegerField(
-        "estoque mínimo", default=5, help_text="Abaixo disso, o painel avisa: precisa repor."
+    estoque_minimo = models.DecimalField(
+        "estoque mínimo",
+        **QUANTIDADE,
+        default=Decimal("5"),
+        validators=[MinValueValidator(Decimal("0"))],
+        help_text="Abaixo disso, o painel avisa: precisa repor.",
+    )
+    # O código que a balança imprime na etiqueta (só para produto por kg).
+    codigo_balanca = models.CharField(
+        "código na balança",
+        max_length=5,
+        blank=True,
+        validators=[RegexValidator(r"^\d{5}$", "Use 5 números, ex.: 00001.")],
     )
 
     class Meta:
         ordering = ["nome"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["codigo_balanca"],
+                condition=~models.Q(codigo_balanca=""),
+                name="codigo_balanca_unico",
+            )
+        ]
 
     def __str__(self):
         return self.nome
+
+    @property
+    def por_peso(self):
+        return self.unidade == self.Unidade.KG
 
 
 class Movimentacao(models.Model):
@@ -69,7 +95,7 @@ class Movimentacao(models.Model):
         Produto, on_delete=models.PROTECT, related_name="movimentacoes"
     )
     tipo = models.CharField(max_length=7, choices=Tipo.choices)
-    quantidade = models.PositiveIntegerField(validators=[MinValueValidator(1)])
+    quantidade = models.DecimalField(**QUANTIDADE, validators=[MinValueValidator(Decimal("0.001"))])
     motivo = models.CharField(max_length=200, blank=True)
     usuario = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -94,5 +120,5 @@ class Movimentacao(models.Model):
             and self.quantidade > self.produto.estoque
         ):
             raise ValidationError(
-                {"quantidade": f"Só tem {self.produto.estoque} no estoque."}
+                {"quantidade": f"Só tem {self.produto.estoque.normalize():f} no estoque."}
             )

@@ -15,6 +15,7 @@ export function produto(id: number, extra: Partial<Produto> = {}): Produto {
     unidade: "un",
     descricao: "",
     validade: null,
+    codigo_balanca: "",
     ...extra,
   };
 }

@@ -6,6 +6,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from estoque.models import Produto
+from estoque.services import conferir_quantidade, texto_quantidade, valor_do_item
 from vendas.models import Chamado
 from vendas.services import (
     DESCONTO_MAXIMO,
@@ -38,9 +39,10 @@ def iniciar_pagamento(
     for produto, quantidade in itens:
         if not produto.ativo:
             raise ValidationError(f"{produto} não está à venda.")
+        conferir_quantidade(produto, quantidade)
         if quantidade > produto.estoque:
-            raise ValidationError(f"{produto} não tem {quantidade} no estoque.")
-        subtotal += produto.preco * quantidade
+            raise ValidationError(f"{produto} não tem {texto_quantidade(quantidade)} no estoque.")
+        subtotal += valor_do_item(produto.preco, quantidade)
 
     autorizou = None
     if desconto:
@@ -58,7 +60,8 @@ def iniciar_pagamento(
         forma=forma,
         valor=subtotal - desconto,
         pedido={
-            "itens": [{"produto": p.codigo_barras, "quantidade": q} for p, q in itens],
+            # Decimal não cabe em JSON: vai como texto ("0.350") e volta como Decimal.
+            "itens": [{"produto": p.codigo_barras, "quantidade": str(q)} for p, q in itens],
             "chamado": chamado.pk if chamado else None,
         },
         desconto=desconto,
@@ -97,7 +100,9 @@ def aprovar(pagamento):
 
     codigos = [item["produto"] for item in pagamento.pedido["itens"]]
     produtos = {p.codigo_barras: p for p in Produto.objects.filter(codigo_barras__in=codigos)}
-    itens = [(produtos[i["produto"]], i["quantidade"]) for i in pagamento.pedido["itens"]]
+    itens = [
+        (produtos[i["produto"]], Decimal(str(i["quantidade"]))) for i in pagamento.pedido["itens"]
+    ]
     chamado = pagamento.pedido.get("chamado")
 
     try:

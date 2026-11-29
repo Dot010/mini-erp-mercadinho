@@ -18,6 +18,8 @@ from compras.models import Fornecedor, NotaFiscal
 from contas.models import Usuario
 from estoque.models import Movimentacao, Produto
 from estoque.services import registrar_movimentacao
+from fiado.models import Cliente, Recebimento
+from fiado.services import receber
 from pagamentos.models import Pagamento
 from relatorios.models import Relatorio
 from vendas.models import Chamado, Sangria, Turno, Venda
@@ -40,7 +42,26 @@ PRODUTOS = [
     ("Café 500g", "7890000000004", "18.90", 24, False),
     ("Leite integral 1L", "7890000000005", "5.29", 36, False),
     ("Cerveja lata 350ml", "7890000000006", "4.99", 48, True),
+    # Por quilo: o preço é do kg e o estoque tem gramas. O código curto é interno.
+    ("Banana prata", "200001", "6.98", "8.500", False),
+    ("Queijo muçarela", "200002", "49.90", "3.200", False),
+    ("Tomate", "200003", "8.99", "6.000", False),
 ]
+
+# A caderneta da demo (telefones de mentira).
+CLIENTES = [
+    ("Dona Cida", "(11) 90000-0001", "200.00"),
+    ("Seu Zé", "", "150.00"),
+    ("Marcos da oficina", "(11) 90000-0003", "300.00"),
+]
+# Compras fiado: (dias atrás, hora, cliente, [(código, quantidade)])
+FIADO = [
+    (8, 10, "Dona Cida", [("7890000000001", 1), ("7890000000003", 1)]),
+    (4, 17, "Seu Zé", [("7890000000001", 2), ("7890000000003", 1)]),
+    (3, 9, "Dona Cida", [("7890000000005", 2)]),
+]
+# Pagamentos do fiado: (dias atrás, cliente, valor, forma)
+PAGOS = [(2, "Dona Cida", "20.00", "pix")]
 
 # Os detalhes de cada produto (custo, categoria...), pelo código de barras.
 # A validade é em dias a partir de hoje: o leite sempre "vence esta semana" na demo.
@@ -57,6 +78,12 @@ DETALHES = {
                       "descricao": "Caixinha UHT", "unidade": "l"},
     "7890000000006": {"custo": "3.20", "categoria": "bebidas", "validade": 150,
                       "descricao": "Pilsen, lata 350 ml"},
+    "200001": {"custo": "4.20", "categoria": "hortifruti", "unidade": "kg",
+               "codigo_balanca": "00001", "estoque_minimo": "2", "descricao": "Preço do quilo"},
+    "200002": {"custo": "34.00", "categoria": "laticinios", "unidade": "kg", "validade": 20,
+               "codigo_balanca": "00002", "estoque_minimo": "1", "descricao": "Fatiado na hora"},
+    "200003": {"custo": "5.50", "categoria": "hortifruti", "unidade": "kg",
+               "codigo_balanca": "00003", "estoque_minimo": "2", "descricao": "Preço do quilo"},
 }
 
 
@@ -89,8 +116,9 @@ def popular(senha):
         dias = detalhes.pop("validade", None)
         if dias is not None:
             detalhes["validade"] = timezone.localdate() + timedelta(days=dias)
-        if "custo" in detalhes:
-            detalhes["custo"] = Decimal(detalhes["custo"])
+        for campo in ("custo", "estoque_minimo"):
+            if campo in detalhes:
+                detalhes[campo] = Decimal(detalhes[campo])
         produto, criado = Produto.objects.get_or_create(
             codigo_barras=codigo,
             defaults={"nome": nome, "preco": Decimal(preco), "restrito": restrito, **detalhes},
@@ -99,10 +127,15 @@ def popular(senha):
             registrar_movimentacao(
                 produto,
                 Movimentacao.Tipo.ENTRADA,
-                quantidade,
+                Decimal(quantidade),
                 dono,
                 motivo="Estoque inicial",
             )
+
+    for nome, telefone, limite in CLIENTES:
+        Cliente.objects.get_or_create(
+            nome=nome, defaults={"telefone": telefone, "limite": Decimal(limite)}
+        )
 
 
 def _quando(dia, hora, minuto):
@@ -120,7 +153,8 @@ def criar_historico(dias=30, semente=7):
     sorteio = random.Random(semente)
     bia = Usuario.objects.get(email="bia@mercadinho.com")
     dono = Usuario.objects.get(email="dono@mercadinho.com")
-    produtos = list(Produto.objects.order_by("codigo_barras"))
+    # Só os produtos por unidade entram no sorteio (o histórico fica igual ao de antes).
+    produtos = list(Produto.objects.exclude(unidade="kg").order_by("codigo_barras"))
     hoje = timezone.localdate()
 
     plano = []
@@ -131,11 +165,16 @@ def criar_historico(dias=30, semente=7):
             itens = [(produto, sorteio.randint(1, 3)) for produto in escolhidos]
             quando = _quando(dia, sorteio.randint(8, 19), sorteio.randint(0, 59))
             pagamento = sorteio.choice(["pix", "pix", "cartao", "dinheiro"])
-            plano.append((quando, itens, pagamento))
+            plano.append((quando, itens, pagamento, None))
+
+    for atras, hora, nome, compras in FIADO:
+        cliente = Cliente.objects.get(nome=nome)
+        itens = [(Produto.objects.get(codigo_barras=c), q) for c, q in compras]
+        plano.append((_quando(hoje - timedelta(days=atras), hora, 0), itens, "fiado", cliente))
     plano.sort(key=lambda venda: venda[0])
 
     vendido = Counter()
-    for _, itens, _ in plano:
+    for _, itens, _, _ in plano:
         for produto, quantidade in itens:
             vendido[produto.pk] += quantidade
 
@@ -150,11 +189,16 @@ def criar_historico(dias=30, semente=7):
             )
             Movimentacao.objects.filter(pk=entrada.pk).update(criado_em=compra)
 
-    for quando, itens, pagamento in plano:
-        venda = registrar_venda(bia, itens, pagamento)
+    for quando, itens, pagamento, cliente in plano:
+        venda = registrar_venda(bia, itens, pagamento, cliente=cliente)
         # auto_now_add não deixa escolher a data na criação: corrigimos depois.
         Venda.objects.filter(pk=venda.pk).update(criada_em=quando)
         Movimentacao.objects.filter(motivo=f"Venda #{venda.pk}").update(criado_em=quando)
+
+    for atras, nome, valor, forma in PAGOS:
+        pago = receber(Cliente.objects.get(nome=nome), Decimal(valor), forma, dono)
+        quando = _quando(hoje - timedelta(days=atras), 11, 0)
+        Recebimento.objects.filter(pk=pago.pk).update(criado_em=quando)
 
 
 @transaction.atomic
@@ -168,7 +212,9 @@ def resetar(senha):
     NotaFiscal.objects.all().delete()
     Fornecedor.objects.all().delete()
     Pagamento.objects.all().delete()  # aponta para a venda: sai antes dela
+    Recebimento.objects.all().delete()  # aponta para o cliente e o turno
     Venda.objects.all().delete()  # os itens vão junto (CASCADE)
+    Cliente.objects.all().delete()
     Sangria.objects.all().delete()
     Turno.objects.all().delete()
     Chamado.objects.all().delete()

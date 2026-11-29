@@ -1,21 +1,24 @@
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
+import { porPeso, quantidadeDeTexto, textoQuantidade } from "../quantidade";
 import type { Produto } from "../tipos";
 
 type Props = { produtos: Produto[]; aoTerminar: () => void; aoCancelar: () => void };
 
 export function FormEntrada({ produtos, aoTerminar, aoCancelar }: Props) {
   const [produto, setProduto] = useState("");
-  const [quantidade, setQuantidade] = useState(1);
+  const [quantidade, setQuantidade] = useState("1");
   const [motivo, setMotivo] = useState("Fornecedor");
   const [erro, setErro] = useState("");
 
   async function enviar(evento: FormEvent) {
     evento.preventDefault();
+    const qtd = quantidadeDeTexto(quantidade);
+    if (qtd === null) return setErro("Confira a quantidade: use números, como 12 ou 2,500.");
     try {
       await api("/movimentacoes/", {
         metodo: "POST",
-        corpo: { produto: Number(produto), tipo: "entrada", quantidade, motivo },
+        corpo: { produto: Number(produto), tipo: "entrada", quantidade: qtd, motivo },
       });
       aoTerminar();
     } catch (e) {
@@ -34,19 +37,18 @@ export function FormEntrada({ produtos, aoTerminar, aoCancelar }: Props) {
             .filter((p) => p.ativo)
             .map((p) => (
               <option key={p.id} value={p.id}>
-                {p.nome} ({p.estoque} un)
+                {p.nome} ({textoQuantidade(p.estoque, p.unidade)}{porPeso(p.unidade) ? "" : " un"})
               </option>
             ))}
         </select>
       </label>
       <label>
-        Quantidade
+        Quantidade <span className="fraco pequeno">(no kg: 2,500)</span>
         <input
-          type="number"
-          min={1}
+          inputMode="decimal"
           required
           value={quantidade}
-          onChange={(e) => setQuantidade(Number(e.target.value))}
+          onChange={(e) => setQuantidade(e.target.value.replace(/[^\d,.]/g, ""))}
         />
       </label>
       <label>

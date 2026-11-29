@@ -8,6 +8,7 @@ import { Compras } from "./pages/Compras";
 import { Conta } from "./pages/Conta";
 import { Equipe } from "./pages/Equipe";
 import { Estoque } from "./pages/Estoque";
+import { Fiado } from "./pages/Fiado";
 import { Login } from "./pages/Login";
 import { Totem } from "./pages/Totem";
 import { Painel } from "./pages/Painel";
@@ -71,6 +72,14 @@ export default function App() {
             element={
               <Protegida papeis={["dono", "estoquista"]}>
                 <Compras />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/fiado"
+            element={
+              <Protegida papeis={["dono", "caixa"]}>
+                <Fiado />
               </Protegida>
             }
           />
