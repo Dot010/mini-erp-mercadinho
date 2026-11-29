@@ -10,6 +10,9 @@ As mudanças de cada versão. Formato inspirado no [Keep a Changelog](https://ke
 - Produtos por peso: estoque e vendas em kg com gramas, leitura da etiqueta da balança (EAN-13 com o peso dentro) no caixa e no totem, código na balança no cadastro.
 - Fiado: caderneta de clientes com limite, "Fiado" no caixa, tela com quem deve e o extrato, receber pagamento (em dinheiro entra na gaveta) e "fiado a receber" no painel.
 - Demo com banana, queijo e tomate por kg e três clientes na caderneta.
+- Pix de verdade pelo Mercado Pago (opcional, `PAGAMENTO_PROVEDOR=mercadopago`): cobrança com chave de idempotência, webhook com assinatura HMAC, status confirmado na API do banco e consulta de reserva a cada 5 s.
+- Assistente com IA (opcional, `ANTHROPIC_API_KEY`): "Pergunte ao Balcão" no painel do dono e "Não achei o código" no totem, com ferramentas só de leitura, limite por dia e por minuto.
+- ADRs 0007 (pagamento confirmado na fonte) e 0008 (IA só com ferramentas de leitura).
 
 ## [1.5.0] - 2026-11-29
 

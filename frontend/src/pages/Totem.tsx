@@ -9,6 +9,8 @@ import {
   totalEmCentavos,
   type Item,
 } from "../carrinho";
+import { useAssistenteLigado } from "../assistente";
+import { NaoAchei } from "../components/NaoAchei";
 import { PainelPagamento } from "../components/PainelPagamento";
 import { paraCentavos, reais } from "../dinheiro";
 import { cpfValido, formatarCpf, soNumeros } from "../documentos";
@@ -28,6 +30,8 @@ export function Totem() {
   const [pago, setPago] = useState<Venda | null>(null);
   const [cobranca, setCobranca] = useState<Cobranca | null>(null);
   const [cpf, setCpf] = useState("");
+  const [procurando, setProcurando] = useState(false); // "Não achei o código" aberto
+  const iaLigada = useAssistenteLigado();
   // O chamado aberto foi por causa de um produto +18? (e não "Chamar atendente")
   const chamadoDaConferencia = useRef(false);
 
@@ -56,18 +60,22 @@ export function Totem() {
       const achado = await lerCodigo(lido);
       if (!achado)
         throw new Error("Não achamos este produto. Chame um atendente.");
-      const produto = achado.produto;
-      if (porPeso(produto.unidade) && achado.quantidade === null)
-        throw new Error(
-          `${produto.nome} é vendido por peso: pese na balança e passe a etiqueta.`,
-        );
-      colocar(produto, achado.quantidade ?? 1);
-      setUltimo(produto);
-      if (produto.restrito && !chamado) await chamarAtendente(produto.nome, true);
+      await incluir(achado.produto, achado.quantidade);
     } catch (e) {
       setErro((e as Error).message);
     }
     campo.current?.focus();
+  }
+
+  // Põe no carrinho: pelo leitor ou pelo "Não achei o código".
+  async function incluir(produto: Produto, pesado: number | null) {
+    if (porPeso(produto.unidade) && pesado === null)
+      throw new Error(
+        `${produto.nome} é vendido por peso: pese na balança e passe a etiqueta.`,
+      );
+    colocar(produto, pesado ?? 1);
+    setUltimo(produto);
+    if (produto.restrito && !chamado) await chamarAtendente(produto.nome, true);
   }
 
   function mudarQuantidade(item: Item, quanto: number) {
@@ -173,6 +181,24 @@ export function Totem() {
   }
   return (
     <main className="totem">
+      {procurando && (
+        <NaoAchei
+          aoEscolher={async (produto) => {
+            setProcurando(false);
+            setErro("");
+            try {
+              await incluir(produto, null);
+            } catch (e) {
+              setErro((e as Error).message);
+            }
+            campo.current?.focus();
+          }}
+          aoFechar={() => {
+            setProcurando(false);
+            campo.current?.focus();
+          }}
+        />
+      )}
       {cobranca && (
         <PainelPagamento
           cobranca={cobranca}
@@ -192,6 +218,12 @@ export function Totem() {
         <span className="marca">
           Balcão <span className="fraco">· passe seus produtos</span>
         </span>
+        <div className="totem-acoes">
+        {iaLigada && (
+          <button type="button" className="botao claro" onClick={() => setProcurando(true)}>
+            Não achei o código
+          </button>
+        )}
         <button
           type="button"
           className="botao claro"
@@ -202,6 +234,7 @@ export function Totem() {
             ? "Atendente a caminho"
             : "Chamar atendente"}
         </button>
+        </div>
       </header>
 
       <form onSubmit={bipar} className="totem-leitor">

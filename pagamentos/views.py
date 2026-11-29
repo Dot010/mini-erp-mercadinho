@@ -1,16 +1,21 @@
+from django.conf import settings
+from django.core.cache import cache
 from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+from rest_framework.views import APIView
 
 from contas.models import Usuario
 from contas.permissoes import PodeVender
 from vendas.services import turno_aberto
 
 from .models import Pagamento
+from .provedores import ProvedorMercadoPago, assinatura_valida
 from .serializers import NovoPagamentoSerializer, PagamentoSerializer, SimulacaoSerializer
-from .services import aprovar, atualizar, cancelar, iniciar_pagamento, recusar
+from .services import aprovar, atualizar, cancelar, iniciar_pagamento, recusar, sincronizar
 
 
 class PagamentoViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
@@ -48,7 +53,12 @@ class PagamentoViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
 
     def retrieve(self, request, pk=None):
         # A tela pergunta a cada 2 segundos: "já pagou?". É aqui que o QR vence.
-        return Response(PagamentoSerializer(atualizar(self.get_object())).data)
+        pagamento = atualizar(self.get_object())
+        # Com um banco de verdade, o aviso principal é o webhook. Se ele atrasar,
+        # perguntamos ao banco, mas no máximo uma vez a cada 5 s por pagamento.
+        if pagamento.provedor != "simulado" and cache.add(f"sinc:{pagamento.pk}", 1, 5):
+            pagamento = sincronizar(pagamento)
+        return Response(PagamentoSerializer(pagamento).data)
 
     @action(detail=True, methods=["post"])
     def cancelar(self, request, pk=None):
@@ -70,3 +80,41 @@ class PagamentoViewSet(mixins.RetrieveModelMixin, viewsets.GenericViewSet):
             motivo = "Cartão recusado pelo banco." if cartao else "Pix recusado."
             pagamento = recusar(pagamento, motivo)
         return Response(PagamentoSerializer(pagamento).data)
+
+
+class WebhookMercadoPagoView(APIView):
+    """O Mercado Pago avisa aqui quando um Pix muda de situação.
+
+    Rota pública (o banco não tem login), por isso:
+    1. confere a assinatura (HMAC) com o segredo: sem ela, 401;
+    2. não acredita no corpo do aviso: pergunta o status para a API do Mercado Pago;
+    3. é idempotente: o mesmo aviso duas vezes não vende duas vezes.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = []
+
+    @extend_schema(exclude=True)
+    def post(self, request):
+        if settings.PAGAMENTO_PROVEDOR != ProvedorMercadoPago.nome:
+            raise NotFound()
+        corpo = request.data if isinstance(request.data, dict) else {}
+        data_id = str(
+            request.query_params.get("data.id") or (corpo.get("data") or {}).get("id") or ""
+        )
+        if not assinatura_valida(
+            request.headers.get("x-signature", ""),
+            request.headers.get("x-request-id", ""),
+            data_id,
+            settings.MERCADOPAGO_WEBHOOK_SECRET,
+        ):
+            return Response(status=status.HTTP_401_UNAUTHORIZED)
+
+        pagamento = Pagamento.objects.filter(
+            provedor=ProvedorMercadoPago.nome, id_externo=data_id
+        ).first()
+        if pagamento:
+            sincronizar(atualizar(pagamento))
+        # 200 mesmo quando não conhecemos o id: senão o banco fica reenviando.
+        return Response(status=status.HTTP_200_OK)

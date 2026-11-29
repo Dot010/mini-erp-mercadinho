@@ -47,6 +47,8 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 - **Relatórios fora da requisição:** o pedido é salvo como pendente e o Celery calcula em segundo plano. A task recebe só o id e entra na fila com `transaction.on_commit`, para o worker nunca procurar um relatório que ainda não foi salvo.
 - **Pix e cartão como máquina de status:** o pagamento nasce `pendente` e só vira venda quando é `aprovado` (ou morre `recusado`, `cancelado`, `expirado`). Aprovar duas vezes não vende duas vezes (idempotência), e o provedor fica atrás de uma interface (padrão Strategy): hoje o simulado, amanhã um banco de verdade, trocando só a variável `PAGAMENTO_PROVEDOR`.
 - **Produtos por peso:** quantidades com 3 casas (`0,357` kg = 357 g); produto por unidade continua só inteiro. A etiqueta da balança é um EAN-13 que começa com 2 e traz o código do produto e o peso, conferida pelo dígito verificador. Preço x peso é arredondado no centavo do mesmo jeito no servidor e na tela (contando em gramas inteiras, para fugir do `0,1 + 0,2` do JavaScript).
+- **Pix de verdade (opcional):** com `PAGAMENTO_PROVEDOR=mercadopago`, o Pix sai pela API do Mercado Pago. O webhook confere a assinatura HMAC e não acredita no corpo do aviso: pergunta o status ao banco. A demo pública segue no simulado. Veja o [ADR 0007](docs/adr/0007-pagamento-confirmado-na-fonte.md).
+- **Assistente com IA (opcional):** o dono pergunta em português ("quanto vendi de cerveja esta semana?") e o totem ganha o "Não achei o código". A IA usa *tool calling* só com funções de leitura, a tela confere no banco o que ela sugere, e há limite de perguntas por dia. Desligado sem a `ANTHROPIC_API_KEY`. Veja o [ADR 0008](docs/adr/0008-ia-so-com-ferramentas-de-leitura.md).
 - **Fiado sem saldo guardado:** o que o cliente deve é sempre "compras fiado - pagamentos", calculado por subconsultas (um JOIN com `Sum` multiplicaria as linhas). O limite é conferido com a linha do cliente travada (`select_for_update`), e o fiado recebido em dinheiro entra na conta da gaveta.
 - **CPF na nota com LGPD:** o CPF é conferido pelos dígitos verificadores e só aparece mascarado (`***.982.247-**`) na API e no comprovante.
 - **Venda de produto +18 no totem:** a compra só é finalizada depois que um caixa ou o dono libera; a liberação vale para uma compra só.
@@ -98,7 +100,7 @@ A cada push na `main` e em todo pull request, o GitHub Actions roda o Ruff, os t
 **Documentação da API:** `/api/docs/` (Swagger). **Saúde:** `/api/health/` responde se a API e o banco estão no ar.
 
 ## Deploy
-O `vercel.json` publica os dois lados num projeto só: `/api`, `/admin` e `/static` vão para o Django, e o resto vai para o React. Variáveis no painel da Vercel: `SECRET_KEY`, `DEBUG=False`, `CELERY_TASK_ALWAYS_EAGER=True`, `CSRF_TRUSTED_ORIGINS`, a `DATABASE_URL` criada pela integração com o Neon, `VITE_DEMO=true` (botões de entrar com um clique), `CRON_SECRET` (reset diário da demo), `BLOQUEIO_DEPOIS_DE=0` (sem bloqueio de conta na demo pública) e `PROTEGER_DEMO=True` (as contas de exemplo não podem ter senha, PIN, papel ou status trocados). Opcionais: `SENTRY_DSN` (avisos de erro), `TURNSTILE_SECRET` e `VITE_TURNSTILE_SITEKEY` ("você é um robô?").
+O `vercel.json` publica os dois lados num projeto só: `/api`, `/admin` e `/static` vão para o Django, e o resto vai para o React. Variáveis no painel da Vercel: `SECRET_KEY`, `DEBUG=False`, `CELERY_TASK_ALWAYS_EAGER=True`, `CSRF_TRUSTED_ORIGINS`, a `DATABASE_URL` criada pela integração com o Neon, `VITE_DEMO=true` (botões de entrar com um clique), `CRON_SECRET` (reset diário da demo), `BLOQUEIO_DEPOIS_DE=0` (sem bloqueio de conta na demo pública) e `PROTEGER_DEMO=True` (as contas de exemplo não podem ter senha, PIN, papel ou status trocados). Opcionais: `SENTRY_DSN` (avisos de erro), `TURNSTILE_SECRET` e `VITE_TURNSTILE_SITEKEY` ("você é um robô?"), as do Mercado Pago (`PAGAMENTO_PROVEDOR`, `MERCADOPAGO_ACCESS_TOKEN`, `MERCADOPAGO_WEBHOOK_SECRET`, `MERCADOPAGO_URL_AVISO`) e as da IA (`ANTHROPIC_API_KEY`, `IA_MODELO`, `IA_LIMITE_DIA`). Todas estão explicadas no `.env.example`.
 
 Depois de cada merge que traz migrations, o workflow **Migrar o banco da demo** roda o `migrate` sozinho. Ele precisa do secret `DEMO_DATABASE_URL` no GitHub (o endereço do Neon sem pooling).
 
@@ -124,7 +126,8 @@ python manage.py popular_demo --senha mercadinho-demo --historico
 - [x] v1.5: estoque completo, NF-e, equipe, turno de caixa, testes de ponta a ponta
 - [x] v2.0 e v2.1: pagamentos (Pix e cartão simulados) e CPF na nota
 - [x] v2.2 e v2.3: produtos por peso (etiqueta da balança) e fiado
-- [ ] 11. Assistente com IA (LangChain)
+- [x] v2.0b: Pix de verdade pelo Mercado Pago (sandbox), com webhook assinado
+- [x] v3.0: assistente com IA (tool calling) no painel e "Não achei o código" no totem
 
 ## Licença
 [MIT](LICENSE) · Mudanças de cada versão no [CHANGELOG](CHANGELOG.md).
