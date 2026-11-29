@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     "estoque",
     "vendas",
     "relatorios",
+    "compras",
 ]
 
 AUTH_USER_MODEL = "contas.Usuario"
@@ -178,6 +179,8 @@ BLOQUEIO_DEPOIS_DE = int(os.getenv("BLOQUEIO_DEPOIS_DE", "5"))  # 0 desliga (na 
 BLOQUEIO_MINUTOS = 15
 CAPTCHA_DEPOIS_DE = 3
 TURNSTILE_SECRET = os.getenv("TURNSTILE_SECRET", "")  # vazio = sem "você é um robô?"
+# Na demo pública: as contas de exemplo não podem ter senha, PIN, papel ou status trocados.
+PROTEGER_DEMO = os.getenv("PROTEGER_DEMO", "False") == "True"
 
 # Sentry: avisa por e-mail quando der erro 500 em produção, com o passo a passo do erro.
 # Desligado até existir a variável SENTRY_DSN (conta grátis em sentry.io).

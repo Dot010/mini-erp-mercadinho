@@ -13,3 +13,4 @@
 .topo nav a { padding: 18px 0 15px; text-decoration: none; color: var(--fraco); border-bottom: 3px solid transparent; }
 .topo nav a.active { color: var(--tinta); font-weight: 600; border-bottom-color: var(--tinta); }
 .topo-direita { display: flex; align-items: center; gap: 16px; font-size: 14px; }
+.link-conta { color: var(--tinta); text-decoration: underline; text-decoration-color: var(--borda); text-underline-offset: 3px; }

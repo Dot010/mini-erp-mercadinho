@@ -6,6 +6,8 @@ As mudanças de cada versão. Formato inspirado no [Keep a Changelog](https://ke
 
 ### Adicionado
 - Estoque completo: custo, categoria, unidade, descrição, validade e estoque mínimo; lucro e margem nos relatórios; gráficos de rosca e colunas; detalhe do produto e etiqueta de gôndola.
+- Compras: fornecedores com CNPJ validado e importação de NF-e (XML) com prévia, entrada no estoque, custo atualizado e proteção contra XML malicioso e nota repetida.
+- Equipe pela tela (cadastrar, mudar papel, desativar) e "Minha conta" (trocar senha e PIN).
 - Caixa de verdade: turno com fundo de troco, sangria e fechamento com conferência; troco; desconto com PIN do dono (máx. 30%); busca pelo nome; tela travada com PIN.
 - Testes no front (Vitest + Testing Library) e teste de ponta a ponta (Playwright) no CI.
 - Documentação da API em `/api/docs/` e saúde em `/api/health/`.

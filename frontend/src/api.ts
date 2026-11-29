@@ -76,3 +76,19 @@ export async function baixarArquivo(caminho: string, nome: string) {
   link.click();
   URL.revokeObjectURL(link.href);
 }
+
+// Envia um arquivo (ex.: o XML da NF-e). Sem "Content-Type": o navegador monta o
+// multipart/form-data sozinho, com a "fronteira" entre as partes.
+export async function enviarArquivo<T>(caminho: string, arquivo: File): Promise<T> {
+  const dados = new FormData();
+  dados.append("arquivo", arquivo);
+  const token = lerToken();
+  const resposta = await fetch(BASE + caminho, {
+    method: "POST",
+    headers: token ? { Authorization: `Token ${token}` } : {},
+    body: dados,
+  });
+  const corpo = await resposta.json().catch(() => null);
+  if (!resposta.ok) throw new ErroApi(resposta.status, mensagemDoErro(resposta.status, corpo), 0, corpo);
+  return corpo as T;
+}

@@ -4,6 +4,9 @@ import { Protegida } from "./auth/Protegida";
 import { ProvedorAuth } from "./auth/ProvedorAuth";
 import { Topo } from "./components/Topo";
 import { Caixa } from "./pages/Caixa";
+import { Compras } from "./pages/Compras";
+import { Conta } from "./pages/Conta";
+import { Equipe } from "./pages/Equipe";
 import { Estoque } from "./pages/Estoque";
 import { Login } from "./pages/Login";
 import { Totem } from "./pages/Totem";
@@ -60,6 +63,30 @@ export default function App() {
             element={
               <Protegida papeis={["dono", "estoquista"]}>
                 <Estoque />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/compras"
+            element={
+              <Protegida papeis={["dono", "estoquista"]}>
+                <Compras />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/equipe"
+            element={
+              <Protegida papeis={["dono"]}>
+                <Equipe />
+              </Protegida>
+            }
+          />
+          <Route
+            path="/conta"
+            element={
+              <Protegida papeis={["dono", "caixa", "estoquista"]}>
+                <Conta />
               </Protegida>
             }
           />

@@ -18,6 +18,7 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 **Dicas para testar:**
 - O PIN de todos na demo é `1234`: destrava a tela do caixa ("Travar a tela") e, o do Dono, autoriza desconto.
 - No caixa, dá para digitar o nome do produto em vez do código (ex.: `caf`), e no dinheiro o troco aparece sozinho.
+- Em **Compras**, importe a nota fictícia [`docs/exemplo-nfe.xml`](docs/exemplo-nfe.xml): a prévia mostra o que entra no estoque, e um produto novo é cadastrado com preço sugerido.
 - No totem, passe a cerveja (`7890000000006`) para ver a conferência de maiores de 18. Depois, entre como Caixa em outra aba para liberar.
 - Para sair do totem: **Ctrl + Alt + Shift + Q** (não tem botão de sair, de propósito: quem usa é o cliente).
 
@@ -90,7 +91,7 @@ A cada push na `main` e em todo pull request, o GitHub Actions roda o Ruff, os t
 **Documentação da API:** `/api/docs/` (Swagger). **Saúde:** `/api/health/` responde se a API e o banco estão no ar.
 
 ## Deploy
-O `vercel.json` publica os dois lados num projeto só: `/api`, `/admin` e `/static` vão para o Django, e o resto vai para o React. Variáveis no painel da Vercel: `SECRET_KEY`, `DEBUG=False`, `CELERY_TASK_ALWAYS_EAGER=True`, `CSRF_TRUSTED_ORIGINS`, a `DATABASE_URL` criada pela integração com o Neon, `VITE_DEMO=true` (botões de entrar com um clique), `CRON_SECRET` (reset diário da demo) e `BLOQUEIO_DEPOIS_DE=0` (sem bloqueio de conta na demo pública). Opcionais: `SENTRY_DSN` (avisos de erro), `TURNSTILE_SECRET` e `VITE_TURNSTILE_SITEKEY` ("você é um robô?").
+O `vercel.json` publica os dois lados num projeto só: `/api`, `/admin` e `/static` vão para o Django, e o resto vai para o React. Variáveis no painel da Vercel: `SECRET_KEY`, `DEBUG=False`, `CELERY_TASK_ALWAYS_EAGER=True`, `CSRF_TRUSTED_ORIGINS`, a `DATABASE_URL` criada pela integração com o Neon, `VITE_DEMO=true` (botões de entrar com um clique), `CRON_SECRET` (reset diário da demo), `BLOQUEIO_DEPOIS_DE=0` (sem bloqueio de conta na demo pública) e `PROTEGER_DEMO=True` (as contas de exemplo não podem ter senha, PIN, papel ou status trocados). Opcionais: `SENTRY_DSN` (avisos de erro), `TURNSTILE_SECRET` e `VITE_TURNSTILE_SITEKEY` ("você é um robô?").
 
 Depois de cada merge que traz migrations, o workflow **Migrar o banco da demo** roda o `migrate` sozinho. Ele precisa do secret `DEMO_DATABASE_URL` no GitHub (o endereço do Neon sem pooling).
 
