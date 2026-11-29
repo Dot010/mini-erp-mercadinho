@@ -1,0 +1,147 @@
+from datetime import timedelta
+from decimal import Decimal
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.utils import timezone
+
+from estoque.models import Produto
+from vendas.models import Chamado
+from vendas.services import (
+    DESCONTO_MAXIMO,
+    conferir_totem,
+    dono_pelo_pin,
+    registrar_venda,
+    turno_aberto,
+)
+
+from .models import Pagamento
+from .provedores import provedor
+
+VALIDADE = {
+    Pagamento.Forma.PIX: timedelta(minutes=5),  # o QR some se ninguém pagar
+    Pagamento.Forma.CARTAO: timedelta(minutes=2),  # tempo de aproximar na maquininha
+}
+
+
+@transaction.atomic
+def iniciar_pagamento(
+    operador, forma, itens, chamado=None, desconto=Decimal("0.00"), pin_dono="", cpf=""
+):
+    """Confere tudo o que dá para conferir antes de cobrar e cria a cobrança.
+
+    Nada sai do estoque ainda: a venda só nasce quando o pagamento for aprovado.
+    """
+    conferir_totem(operador, itens, chamado, marcar=False)
+
+    subtotal = Decimal("0.00")
+    for produto, quantidade in itens:
+        if not produto.ativo:
+            raise ValidationError(f"{produto} não está à venda.")
+        if quantidade > produto.estoque:
+            raise ValidationError(f"{produto} não tem {quantidade} no estoque.")
+        subtotal += produto.preco * quantidade
+
+    autorizou = None
+    if desconto:
+        if operador.papel == "totem":
+            raise PermissionDenied("O totem não dá desconto.")
+        autorizou = dono_pelo_pin(pin_dono)
+        if autorizou is None:
+            raise PermissionDenied("PIN do dono inválido. O desconto precisa da autorização dele.")
+        if desconto > subtotal * DESCONTO_MAXIMO:
+            raise ValidationError("O desconto pode ser de no máximo 30% da compra.")
+
+    quem = provedor()
+    pagamento = Pagamento(
+        operador=operador,
+        forma=forma,
+        valor=subtotal - desconto,
+        pedido={
+            "itens": [{"produto": p.codigo_barras, "quantidade": q} for p, q in itens],
+            "chamado": chamado.pk if chamado else None,
+        },
+        desconto=desconto,
+        desconto_autorizado_por=autorizou,
+        cpf=cpf,
+        provedor=quem.nome,
+        expira_em=timezone.now() + VALIDADE[forma],
+    )
+    cobranca = quem.criar_cobranca(pagamento)
+    pagamento.id_externo = cobranca["id_externo"]
+    pagamento.qr_code = cobranca["qr_code"]
+    pagamento.save()
+    return pagamento
+
+
+def atualizar(pagamento):
+    """O QR passou do prazo? Vira expirado na hora em que alguém olhar."""
+    if pagamento.vencido:
+        pagamento.status = Pagamento.Status.EXPIRADO
+        pagamento.save(update_fields=["status"])
+    return pagamento
+
+
+@transaction.atomic
+def aprovar(pagamento):
+    """O banco avisou que pagou: agora a venda nasce e o estoque baixa.
+
+    Idempotente: se o aviso chegar duas vezes, a segunda não faz nada.
+    """
+    pagamento = Pagamento.objects.select_for_update().get(pk=pagamento.pk)
+    if pagamento.status == Pagamento.Status.APROVADO:
+        return pagamento
+    atualizar(pagamento)
+    if pagamento.status != Pagamento.Status.PENDENTE:
+        raise ValidationError(f"Este pagamento está {pagamento.get_status_display().lower()}.")
+
+    codigos = [item["produto"] for item in pagamento.pedido["itens"]]
+    produtos = {p.codigo_barras: p for p in Produto.objects.filter(codigo_barras__in=codigos)}
+    itens = [(produtos[i["produto"]], i["quantidade"]) for i in pagamento.pedido["itens"]]
+    chamado = pagamento.pedido.get("chamado")
+
+    try:
+        # Um savepoint: se a venda falhar (ex.: o estoque acabou nesse meio tempo),
+        # só ela é desfeita, e o pagamento ainda é marcado como recusado.
+        with transaction.atomic():
+            venda = registrar_venda(
+                pagamento.operador,
+                itens,
+                pagamento.forma,
+                chamado=Chamado.objects.get(pk=chamado) if chamado else None,
+                desconto=pagamento.desconto,
+                desconto_autorizado_por=pagamento.desconto_autorizado_por,
+                turno=turno_aberto(pagamento.operador),
+                cpf=pagamento.cpf,
+            )
+    except ValidationError as erro:
+        pagamento.status = Pagamento.Status.RECUSADO
+        pagamento.motivo = f"Não deu para fechar a venda: {erro.messages[0]}"[:200]
+        pagamento.save(update_fields=["status", "motivo"])
+        return pagamento
+
+    pagamento.venda = venda
+    pagamento.status = Pagamento.Status.APROVADO
+    pagamento.save(update_fields=["venda", "status"])
+    return pagamento
+
+
+def recusar(pagamento, motivo):
+    _so_pendente(pagamento)
+    pagamento.status = Pagamento.Status.RECUSADO
+    pagamento.motivo = motivo[:200]
+    pagamento.save(update_fields=["status", "motivo"])
+    return pagamento
+
+
+def cancelar(pagamento):
+    _so_pendente(pagamento)
+    pagamento.status = Pagamento.Status.CANCELADO
+    pagamento.save(update_fields=["status"])
+    return pagamento
+
+
+def _so_pendente(pagamento):
+    atualizar(pagamento)
+    if pagamento.status != Pagamento.Status.PENDENTE:
+        raise ValidationError(f"Este pagamento está {pagamento.get_status_display().lower()}.")

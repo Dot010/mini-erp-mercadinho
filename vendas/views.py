@@ -73,6 +73,7 @@ class VendaViewSet(
             pin_dono=dados.get("pin_dono", ""),
             recebido=dados.get("recebido"),
             turno=turno,
+            cpf=dados["cpf"],
         )
         return Response(VendaSerializer(venda).data, status=status.HTTP_201_CREATED)
 

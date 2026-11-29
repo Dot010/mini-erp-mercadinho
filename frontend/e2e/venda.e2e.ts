@@ -20,8 +20,10 @@ test("a Bia vende um café e o dono vê no painel", async ({ page }) => {
   await leitor.press("Enter");
   await expect(page.getByRole("button", { name: "Remover Café 500g" })).toBeVisible();
 
-  // 3. Finaliza com o F9.
+  // 3. Finaliza com o F9: abre o Pix. Na demo, a gente faz o papel do banco.
   await page.keyboard.press("F9");
+  await expect(page.getByRole("img", { name: "QR Code do Pix" })).toBeVisible();
+  await page.getByRole("button", { name: "Simular aprovado" }).click();
   await expect(page.getByRole("status")).toContainText("última venda");
 
   // 4. Sai e entra como dono: o painel mostra a venda de hoje.

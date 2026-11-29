@@ -4,6 +4,7 @@ from rest_framework import serializers
 
 from estoque.models import Produto
 
+from .documentos import cpf_valido, mascarar_cpf, so_numeros
 from .models import Chamado, ItemVenda, Sangria, Turno, Venda
 from .services import dinheiro_na_gaveta
 
@@ -30,6 +31,13 @@ class NovaVendaSerializer(serializers.Serializer):
         max_digits=10, decimal_places=2, min_value=Decimal("0.00"), required=False,
         allow_null=True,
     )
+    cpf = serializers.CharField(required=False, allow_blank=True, default="")
+
+    def validate_cpf(self, cpf):
+        cpf = so_numeros(cpf)
+        if cpf and not cpf_valido(cpf):
+            raise serializers.ValidationError("CPF inválido.")
+        return cpf
 
 
 class ItemVendaSerializer(serializers.ModelSerializer):
@@ -46,13 +54,17 @@ class VendaSerializer(serializers.ModelSerializer):
     itens = ItemVendaSerializer(many=True)
 
     troco = serializers.SerializerMethodField()
+    cpf = serializers.SerializerMethodField()
 
     class Meta:
         model = Venda
         fields = [
             "id", "operador", "pagamento", "status", "total", "desconto", "recebido", "troco",
-            "criada_em", "itens",
+            "cpf", "criada_em", "itens",
         ]
+
+    def get_cpf(self, venda) -> str:
+        return mascarar_cpf(venda.cpf)
 
     def get_troco(self, venda) -> str | None:
         if venda.recebido is None:

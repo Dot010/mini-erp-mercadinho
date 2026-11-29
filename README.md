@@ -29,7 +29,7 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 | **Dono** | tudo, mais cancelar vendas, o painel do dia, os relatórios por período e o download em CSV |
 | **Caixa** | vender, ver as próprias vendas e liberar compras de produtos +18 no totem |
 | **Estoquista** | cadastrar produtos e registrar entradas e saídas de estoque |
-| **Totem** | autoatendimento: o cliente passa os produtos e paga; produtos +18 pedem liberação de um funcionário |
+| **Totem** | autoatendimento: o cliente passa os produtos e paga com Pix ou cartão; produtos +18 pedem liberação de um funcionário |
 
 ## Stack
 - **Back-end:** Python, Django, Django REST Framework, PostgreSQL
@@ -42,6 +42,8 @@ Sistema de gestão para um mercadinho de bairro: produtos, estoque, vendas no ca
 - **Estoque sem venda duplicada:** a venda trava a linha do produto no banco (`select_for_update` dentro de `transaction.atomic`), então duas vendas ao mesmo tempo não deixam o estoque negativo.
 - **Permissões por papel:** cada rota da API confere o papel do usuário (403 quando não pode).
 - **Relatórios fora da requisição:** o pedido é salvo como pendente e o Celery calcula em segundo plano. A task recebe só o id e entra na fila com `transaction.on_commit`, para o worker nunca procurar um relatório que ainda não foi salvo.
+- **Pix e cartão como máquina de status:** o pagamento nasce `pendente` e só vira venda quando é `aprovado` (ou morre `recusado`, `cancelado`, `expirado`). Aprovar duas vezes não vende duas vezes (idempotência), e o provedor fica atrás de uma interface (padrão Strategy): hoje o simulado, amanhã um banco de verdade, trocando só a variável `PAGAMENTO_PROVEDOR`.
+- **CPF na nota com LGPD:** o CPF é conferido pelos dígitos verificadores e só aparece mascarado (`***.982.247-**`) na API e no comprovante.
 - **Venda de produto +18 no totem:** a compra só é finalizada depois que um caixa ou o dono libera; a liberação vale para uma compra só.
 - **CSV para o Excel brasileiro:** separador `;`, vírgula decimal e BOM UTF-8.
 - **Login protegido:** 5 tentativas por minuto no login e limite de pedidos na API toda (429); a tela mostra a contagem regressiva lendo o cabeçalho `Retry-After`.
@@ -114,7 +116,8 @@ python manage.py popular_demo --senha mercadinho-demo --historico
 - [x] 8. Testes automatizados no CI e documentação
 - [x] Deploy da demo na Vercel
 - [x] v1.1: segurança (CSV, limites, sessão), login novo, hook `useCarrinho`, Ruff no CI, reset diário da demo
-- [ ] 9. CPF na nota
+- [x] v1.5: estoque completo, NF-e, equipe, turno de caixa, testes de ponta a ponta
+- [x] v2.0 e v2.1: pagamentos (Pix e cartão simulados) e CPF na nota
 - [ ] 10. Produtos por peso (balança)
 - [ ] 11. Assistente com IA (LangChain)
 

@@ -6,6 +6,8 @@ from django.db import models
 
 from estoque.models import Produto
 
+from .documentos import validar_cpf
+
 
 class Turno(models.Model):
     """Um turno do caixa: abre com o fundo de troco e fecha com a conferência do dinheiro."""
@@ -94,6 +96,8 @@ class Venda(models.Model):
         blank=True,
         related_name="descontos_autorizados",
     )
+    # CPF na nota (opcional, só números). Não é nota fiscal: é para o comprovante.
+    cpf = models.CharField("CPF", max_length=11, blank=True, validators=[validar_cpf])
     # No dinheiro: quanto o cliente entregou. O troco é recebido - total.
     recebido = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
 

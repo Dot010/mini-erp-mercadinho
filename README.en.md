@@ -12,7 +12,7 @@ Products, stock with full history, a point-of-sale screen with a barcode reader,
 | **Owner** | everything, plus cancel sales, the daily dashboard and period reports (CSV) |
 | **Cashier** | sell, see their own sales, approve 18+ items at the kiosk |
 | **Stock clerk** | create products, register stock in/out |
-| **Kiosk** | self-checkout; 18+ items need a staff approval |
+| **Kiosk** | self-checkout with Pix or card; 18+ items need a staff approval |
 
 ## Stack
 Python, Django, Django REST Framework, PostgreSQL, Celery + Redis · React, TypeScript, Vite · Docker Compose, GitHub Actions · Vercel + Neon.
@@ -21,8 +21,9 @@ Python, Django, Django REST Framework, PostgreSQL, Celery + Redis · React, Type
 - **No negative stock under concurrency:** business rules live in `services.py`, inside `transaction.atomic` with `select_for_update`.
 - **Reports off the request:** saved as *pending*, computed by Celery; the task is queued with `transaction.on_commit` and receives only the id.
 - **Hardened login:** per-IP throttling, temporary account lockout, optional Cloudflare Turnstile after 3 failures, tokens that expire after 8 hours.
+- **Payments as a state machine:** Pix and card charges start *pending* and only become a sale when *approved*; approval is idempotent, the Pix QR follows the Central Bank BR Code (CRC16), and the provider sits behind a Strategy interface (simulated for now).
 - **Money in integer cents on the front end** (no `0.1 + 0.2` surprises).
-- **Testing pyramid:** 105 Django tests (~97% coverage), Vitest + Testing Library on the front end, and one Playwright end-to-end test of the main flow. CI also runs Ruff, `check --deploy`, migrations check, and builds the Docker images.
+- **Testing pyramid:** 178 Django tests (~97% coverage), Vitest + Testing Library on the front end, and one Playwright end-to-end test of the main flow. CI also runs Ruff, `check --deploy`, migrations check, and builds the Docker images.
 - **Decisions are written down** as [ADRs](docs/adr/README.md).
 
 ## Run it

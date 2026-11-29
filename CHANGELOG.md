@@ -5,6 +5,12 @@ As mudanças de cada versão. Formato inspirado no [Keep a Changelog](https://ke
 ## [Não lançado]
 
 ### Adicionado
+- Pagamentos com Pix e cartão: a venda só nasce quando o pagamento é aprovado. QR Code do Pix (padrão BR Code do Banco Central) que vence em 5 minutos, maquininha simulada, recusa com "Tentar de novo" e "Pagar com Pix". Na demo, botões "Simular aprovado/recusado" fazem o papel do banco.
+- CPF na nota (opcional, com dígito verificador conferido) no caixa e no totem, e comprovante para imprimir com o CPF mascarado e o aviso "não é documento fiscal".
+
+## [1.5.0] - 2026-11-29
+
+### Adicionado
 - Estoque completo: custo, categoria, unidade, descrição, validade e estoque mínimo; lucro e margem nos relatórios; gráficos de rosca e colunas; detalhe do produto e etiqueta de gôndola.
 - Compras: fornecedores com CNPJ validado e importação de NF-e (XML) com prévia, entrada no estoque, custo atualizado e proteção contra XML malicioso e nota repetida.
 - Equipe pela tela (cadastrar, mudar papel, desativar) e "Minha conta" (trocar senha e PIN).

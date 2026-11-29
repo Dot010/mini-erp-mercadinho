@@ -123,3 +123,27 @@ class VendaAPITest(APITestCase):
         resposta = self.client.post(cancelar)
 
         self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)
+    # CPF na nota (opcional)
+    def test_venda_em_dinheiro_com_cpf_guarda_e_mascara(self):
+        corpo = {
+            "pagamento": "dinheiro",
+            "itens": [{"produto": "7890000000001", "quantidade": 1}],
+            "cpf": "529.982.247-25",
+        }
+
+        resposta = self.client.post(self.vendas, corpo, format="json")
+
+        self.assertEqual(resposta.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(resposta.data["cpf"], "***.982.247-**")
+        self.assertEqual(Venda.objects.get().cpf, "52998224725")
+
+    def test_cpf_invalido_na_venda_da_400(self):
+        corpo = {
+            "pagamento": "pix",
+            "itens": [{"produto": "7890000000001", "quantidade": 1}],
+            "cpf": "123.456.789-00",
+        }
+
+        resposta = self.client.post(self.vendas, corpo, format="json")
+
+        self.assertEqual(resposta.status_code, status.HTTP_400_BAD_REQUEST)

@@ -34,13 +34,15 @@ def registrar_venda(
     pin_dono="",
     recebido=None,
     turno=None,
+    cpf="",
+    desconto_autorizado_por=None,
 ):
     if not itens:
         raise ValidationError("A venda precisa de pelo menos um item.")
     conferir_totem(operador, itens, chamado)
 
-    autorizou = None
-    if desconto:
+    autorizou = desconto_autorizado_por  # o pagamento já conferiu o PIN antes
+    if desconto and autorizou is None:
         if operador.papel == Usuario.Papel.TOTEM:
             raise PermissionDenied("O totem não dá desconto.")
         autorizou = dono_pelo_pin(pin_dono)
@@ -48,7 +50,11 @@ def registrar_venda(
             raise PermissionDenied("PIN do dono inválido. O desconto precisa da autorização dele.")
 
     venda = Venda.objects.create(
-        operador=operador, pagamento=pagamento, turno=turno, desconto_autorizado_por=autorizou
+        operador=operador,
+        pagamento=pagamento,
+        turno=turno,
+        desconto_autorizado_por=autorizou,
+        cpf=cpf,
     )
     subtotal = Decimal("0.00")
 
@@ -152,7 +158,11 @@ def cancelar_chamado(chamado, totem):
     return chamado
 
 
-def conferir_totem(operador, itens, chamado):
+def conferir_totem(operador, itens, chamado, marcar=True):
+    """No totem, produto +18 só passa com um chamado liberado para este totem.
+
+    marcar=False só confere (usado ao gerar o Pix); a venda marca o chamado como usado.
+    """
     if operador.papel != Usuario.Papel.TOTEM:
         return
     if not any(produto.restrito for produto, _ in itens):
@@ -164,6 +174,8 @@ def conferir_totem(operador, itens, chamado):
     chamado = Chamado.objects.select_for_update().get(pk=chamado.pk)
     if chamado.totem_id != operador.pk or chamado.status != Chamado.Status.LIBERADO:
         raise ValidationError("Esse chamado não foi liberado para este totem.")
+    if not marcar:
+        return
 
     chamado.status = Chamado.Status.USADO
     chamado.save(update_fields=["status"])

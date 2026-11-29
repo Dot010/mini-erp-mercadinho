@@ -11,6 +11,8 @@ from django.utils import timezone
 from contas.demo import PRODUTOS, SENHA_DEMO, criar_historico, popular
 from contas.models import Usuario
 from estoque.models import Produto
+from pagamentos.models import Pagamento
+from pagamentos.services import aprovar, iniciar_pagamento
 from vendas.models import Venda
 from vendas.services import registrar_venda
 
@@ -70,6 +72,18 @@ class ResetarDemoTest(TestCase):
 
         self.assertFalse(Usuario.objects.filter(email="visitante@a.com").exists())
         self.assertEqual(Usuario.objects.count(), 4)
+
+    def test_reset_apaga_os_pix_da_demo_tambem(self):
+        # O Pagamento aponta para a Venda (PROTECT): se não sair antes, o reset quebra.
+        bia = Usuario.objects.get(email="bia@mercadinho.com")
+        cafe = Produto.objects.get(codigo_barras="7890000000004")
+        aprovar(iniciar_pagamento(bia, "pix", [(cafe, 1)]))
+
+        with mock.patch.dict(os.environ, {"CRON_SECRET": SEGREDO}):
+            resposta = self.chamar(f"Bearer {SEGREDO}")
+
+        self.assertEqual(resposta.status_code, 200)
+        self.assertFalse(Pagamento.objects.exists())
 
     def test_post_nao_e_aceito(self):
         with mock.patch.dict(os.environ, {"CRON_SECRET": SEGREDO}):
